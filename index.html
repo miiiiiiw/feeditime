@@ -98,7 +98,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .ctl.runL #badge i,.ctl.runR #badge i{background:var(--onc);animation:blink 1.2s ease-in-out infinite}
 @keyframes blink{50%{opacity:.25}}
 .ctl.rest #badge i{width:10px;height:12px;border-radius:0;background:none;border-inline:3.5px solid currentColor}
-#state{color:var(--soft);font-size:14px;min-height:1.4em;margin-top:6px}
+#state{color:var(--soft);font-size:14px;min-height:1.4em;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #timer{font-size:clamp(56px,17vw,84px);line-height:1.05;margin:0 0 6px;letter-spacing:.02em}
 #timer.rest{color:var(--soft);opacity:.6}
 .sides{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:360px;margin:6px auto 0}
@@ -113,9 +113,11 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .side small{position:relative;display:block;font-size:14px;color:var(--soft);margin-top:4px}
 .side.on span,.side.on small{color:var(--onc)}
 .side.on small{opacity:.95}
-#hint{margin:12px 0 0;font-size:15px;color:var(--soft)}
+#hint{margin:12px 0 0;font-size:15px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #hint b{font-weight:400;color:var(--ink)}
-.link{border:0;background:none;color:var(--soft);text-decoration:underline wavy color-mix(in srgb,var(--soft) 50%,transparent);text-underline-offset:5px;padding:10px;min-height:44px}
+#endMeal{display:inline-flex;align-items:center;gap:6px;margin-top:12px;min-height:44px;padding:0 18px;border:1.5px solid var(--line);border-radius:22px 19px 23px 20px;background:var(--paper);color:var(--ink);font-size:15px;transition:transform .12s}
+#endMeal:active{transform:scale(.96)}
+#endMeal svg{width:18px;height:18px}
 </style>
 <main class="wrap">
 <section class="ctl hd" aria-live="polite">
@@ -127,7 +129,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
     <button class="side" data-s="R" id="bR" aria-label="右邊"><svg viewBox="0 0 100 100"><path class="blob" d="M51 5C78 4 96 24 95 51S75 96 48 95 4 76 5 48 24 6 51 5Z" stroke="var(--line)" stroke-width="2.2" filter="url(#rough)"/></svg><div><span>右邊</span><small id="sR">開始</small></div></button>
   </div>
   <p id="hint"></p>
-  <button class="link" id="endMeal" hidden>這一餐結束了</button>
+  <button id="endMeal" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>這一餐結束</button>
 </section>
 
 <style>
@@ -480,7 +482,7 @@ function renderLive(){
   const tm=$('timer');
   const ctl=document.querySelector('.ctl');
   if(r){ctl.className='ctl hd run'+r.side;$('badgeT').textContent='計時中・'+SIDE[r.side]+'邊';$('state').textContent='這一餐第 '+(m.n)+' 段';tm.textContent=clock(now-r.s);tm.className='num'}
-  else if(m){ctl.className='ctl hd rest';$('badgeT').textContent='已暫停';$('state').textContent='寶寶休息了這麼久・按左或右繼續';tm.textContent=clock(now-m.e);tm.className='num rest'}
+  else if(m){ctl.className='ctl hd rest';$('badgeT').textContent='已暫停';$('state').textContent='休息中・按左或右繼續';tm.textContent=clock(now-m.e);tm.className='num rest'}
   else{ctl.className='ctl hd';$('badgeT').textContent='還沒開始';$('state').textContent='準備好就按一邊開始';tm.textContent='00:00';tm.className='num rest'}
   ['L','R'].forEach(k=>{const on=r&&r.side===k;$('b'+k).classList.toggle('on',!!on);$('s'+k).textContent=on?'暫停':r?'換這邊':(m?'繼續':'開始')});
   $('endMeal').hidden=!m;
@@ -488,9 +490,9 @@ function renderLive(){
   let h='';
   if(!r&&last){const ref=m||last;const ev=eff(ref),lb=ev[ev.length-1]||ref.bouts[ref.bouts.length-1];
     const sug=ref.L===ref.R?(lb.side==='L'?'R':'L'):(ref.L<ref.R?'L':'R');
-    h=m?'上一段吸'+SIDE[lb.side]+'邊，可以換<b>'+SIDE[sug]+'邊</b>試試':'上一餐'+SIDE[sug]+'邊吸得比較少，這次可以先從<b>'+SIDE[sug]+'邊</b>開始'}
-  else if(r)h='同一邊再按一次是暫停，按另一邊就直接換邊';
-  else h='按左邊或右邊開始計時，中途暫停也沒關係';
+    h=m?'上一段'+SIDE[lb.side]+'邊・建議換<b>'+SIDE[sug]+'邊</b>':'上一餐'+SIDE[sug]+'邊較少・建議先吸<b>'+SIDE[sug]+'邊</b>'}
+  else if(r)h='按同一邊暫停・按另一邊換邊';
+  else h='按左或右開始，中途可暫停';
   $('hint').innerHTML=h;
   // meal card
   $('meal').hidden=!m;
