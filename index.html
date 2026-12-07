@@ -85,9 +85,18 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 
 <style>
 .ctl{margin-top:-14px;padding:18px 16px 20px;text-align:center}
-#state{color:var(--soft);font-size:15px;min-height:1.5em}
-#timer{font-size:clamp(56px,17vw,84px);line-height:1.05;margin:2px 0 6px;letter-spacing:.02em}
-#timer.rest{color:var(--soft)}
+.ctl{transition:background .3s,border-color .3s}
+.ctl.runL{background:var(--roseT);border-color:var(--rose)}.ctl.runR{background:var(--honeyT);border-color:var(--honey)}
+.ctl.rest{border-style:dashed}
+#badge{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:0 14px;border-radius:17px 15px 18px 16px;font-size:16px;border:1.5px solid var(--line);color:var(--soft);background:var(--paper)}
+#badge i{width:10px;height:10px;border-radius:50%;background:currentColor;flex:none}
+.ctl.runL #badge{background:var(--rose);border-color:var(--rose);color:var(--onc)}.ctl.runR #badge{background:var(--honey);border-color:var(--honey);color:var(--onc)}
+.ctl.runL #badge i,.ctl.runR #badge i{background:var(--onc);animation:blink 1.2s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
+.ctl.rest #badge i{width:10px;height:12px;border-radius:0;background:none;border-inline:3.5px solid currentColor}
+#state{color:var(--soft);font-size:14px;min-height:1.4em;margin-top:6px}
+#timer{font-size:clamp(56px,17vw,84px);line-height:1.05;margin:0 0 6px;letter-spacing:.02em}
+#timer.rest{color:var(--soft);opacity:.6}
 .sides{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:360px;margin:6px auto 0}
 .side{position:relative;aspect-ratio:1;border:0;background:none;padding:0;display:grid;place-items:center}
 .side svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
@@ -106,6 +115,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 </style>
 <main class="wrap">
 <section class="ctl hd" aria-live="polite">
+  <div id="badge"><i></i><span id="badgeT">還沒開始</span></div>
   <div id="state">準備好就按一邊開始</div>
   <div id="timer" class="num">00:00</div>
   <div class="sides">
@@ -464,9 +474,10 @@ function renderLive(){
   else{since.className='';since.textContent='還沒有紀錄，準備好就按一邊開始'}
   // state + timer
   const tm=$('timer');
-  if(r){$('state').textContent=(SIDE[r.side])+'邊吸奶中・這一餐第 '+m.n+' 段';tm.textContent=clock(now-r.s);tm.className='num'}
-  else if(m){$('state').textContent='寶寶休息中，這一餐還沒結束';tm.textContent=clock(now-m.e);tm.className='num rest'}
-  else{$('state').textContent='準備好就按一邊開始';tm.textContent='00:00';tm.className='num rest'}
+  const ctl=document.querySelector('.ctl');
+  if(r){ctl.className='ctl hd run'+r.side;$('badgeT').textContent='計時中・'+SIDE[r.side]+'邊';$('state').textContent='這一餐第 '+(m.n)+' 段';tm.textContent=clock(now-r.s);tm.className='num'}
+  else if(m){ctl.className='ctl hd rest';$('badgeT').textContent='已暫停';$('state').textContent='寶寶休息了這麼久・按左或右繼續';tm.textContent=clock(now-m.e);tm.className='num rest'}
+  else{ctl.className='ctl hd';$('badgeT').textContent='還沒開始';$('state').textContent='準備好就按一邊開始';tm.textContent='00:00';tm.className='num rest'}
   ['L','R'].forEach(k=>{const on=r&&r.side===k;$('b'+k).classList.toggle('on',!!on);$('s'+k).textContent=on?'暫停':r?'換這邊':(m?'繼續':'開始')});
   $('endMeal').hidden=!m;
   // hint
