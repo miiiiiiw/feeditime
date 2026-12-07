@@ -95,12 +95,6 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 #hint b{font-weight:400;color:var(--ink)}
 .link{border:0;background:none;color:var(--soft);text-decoration:underline wavy color-mix(in srgb,var(--soft) 50%,transparent);text-underline-offset:5px;padding:10px;min-height:44px}
 </style>
-<style>
-#a2hs{margin:14px auto 0;max-width:560px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start;background:var(--honeyT);border-color:var(--honey);font-size:15px}
-#a2hs p{margin:0;flex:1}
-#a2hs button{border:0;background:none;min-width:44px;min-height:44px;font-size:20px;color:var(--soft);margin:-10px -8px -10px 0}
-</style>
-<div class="wrap" style="padding-bottom:0"><div id="a2hs" class="hd" hidden><p>建議把我<b style="font-weight:400;color:var(--ink)">加入主畫面</b>：在 Safari 按「分享」→「加入主畫面」。從主畫面打開會像 App 一樣，紀錄也比較不會被手機自動清掉。</p><button id="a2hsX" aria-label="關閉提示">×</button></div></div>
 <main class="wrap">
 <section class="ctl hd" aria-live="polite">
   <div id="state">準備好就按一邊開始</div>
@@ -128,6 +122,24 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .sum3 b{display:block;font-weight:400;font-size:22px}
 .sum3 small{color:var(--soft);font-size:13px}
 </style>
+<style>
+#a2hs{margin-top:16px;padding:14px;background:var(--honeyT);border-color:var(--honey);font-size:15px}
+#a2hs .t{display:flex;gap:10px;align-items:flex-start}
+#a2hs .t p{margin:0;flex:1}
+#a2hs .x{border:0;background:none;min-width:44px;min-height:44px;font-size:22px;color:var(--soft);margin:-12px -10px -10px 0}
+#a2hs ol{margin:10px 0 0;padding-inline-start:1.4em;display:grid;gap:6px}
+#a2hs svg{width:20px;height:20px;vertical-align:-4px;margin:0 2px}
+#a2hs .btn{margin-top:10px;background:var(--honey);border-color:var(--honey);color:var(--onc)}
+</style>
+<section id="a2hs" class="hd" hidden>
+  <div class="t"><p>把我<b style="font-weight:400;color:var(--ink)">加入主畫面</b>，打開會像 App 一樣，紀錄也比較不會被手機自動清掉。</p><button class="x" id="a2hsX" aria-label="關閉提示">×</button></div>
+  <button class="btn" id="a2hsGo" hidden>加入主畫面</button>
+  <ol id="a2hsIos" hidden>
+    <li>點 Safari 的分享按鈕<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11v8a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-8"/></svg>（沒看到的話，先點右下角的「⋯」）</li>
+    <li>往下滑，點「加入主畫面」</li>
+    <li>按「加入」，之後從主畫面的小奶滴圖示打開</li>
+  </ol>
+</section>
 <section class="meal hd" id="meal" hidden>
   <h2>這一餐 <span class="num" id="mealRange"></span></h2>
   <div class="tl" id="tl"></div>
@@ -551,8 +563,13 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderAll
 {
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 let seen=false;try{seen=localStorage.getItem('feedlog-a2hs')==='1'}catch(e){}
-const box=document.getElementById('a2hs');
-if(!standalone&&!seen)box.hidden=false;
+const box=document.getElementById('a2hs'),go=document.getElementById('a2hsGo'),ios=document.getElementById('a2hsIos');
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let deferred=null;
+if(!standalone&&!seen){box.hidden=false;if(isIOS)ios.hidden=false}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!standalone&&!seen){box.hidden=false;go.hidden=false;ios.hidden=true}});
+go.onclick=async()=>{if(!deferred)return;deferred.prompt();try{const r=await deferred.userChoice;if(r.outcome==='accepted')box.hidden=true}catch(e){}deferred=null;go.hidden=true};
+addEventListener('appinstalled',()=>{box.hidden=true});
 document.getElementById('a2hsX').onclick=()=>{box.hidden=true;try{localStorage.setItem('feedlog-a2hs','1')}catch(e){}};
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
