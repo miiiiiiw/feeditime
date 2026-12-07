@@ -115,9 +115,9 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .side.on small{opacity:.95}
 #hint{margin:12px 0 0;font-size:15px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #hint b{font-weight:400;color:var(--ink)}
-#endMeal{display:inline-flex;align-items:center;gap:6px;margin-top:12px;min-height:44px;padding:0 18px;border:1.5px solid var(--line);border-radius:22px 19px 23px 20px;background:var(--paper);color:var(--ink);font-size:15px;transition:transform .12s}
-#endMeal:active{transform:scale(.96)}
-#endMeal svg{width:18px;height:18px}
+#endMeal{display:inline-flex;align-items:center;gap:2px;margin-top:10px;min-height:40px;padding:0 10px 0 16px;border:1.5px dashed color-mix(in srgb,var(--line) 75%,transparent);border-radius:20px 18px 21px 19px;background:transparent;color:var(--soft);font-size:14px;transition:background .15s,transform .12s}
+#endMeal:active{transform:scale(.96);background:var(--blush)}
+#endMeal svg{width:16px;height:16px;opacity:.8}
 </style>
 <main class="wrap">
 <section class="ctl hd" aria-live="polite">
@@ -129,7 +129,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
     <button class="side" data-s="R" id="bR" aria-label="右邊"><svg viewBox="0 0 100 100"><path class="blob" d="M51 5C78 4 96 24 95 51S75 96 48 95 4 76 5 48 24 6 51 5Z" stroke="var(--line)" stroke-width="2.2" filter="url(#rough)"/></svg><div><span>右邊</span><small id="sR">開始</small></div></button>
   </div>
   <p id="hint"></p>
-  <button id="endMeal" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>這一餐結束</button>
+  <button id="endMeal" hidden>結束這一餐<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 7l5 5-5 5"/></svg></button>
 </section>
 
 <style>
