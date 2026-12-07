@@ -26,10 +26,10 @@
 --bg:#fffaf7;--paper:#ffffff;--blush:#ffeae4;
 --ink:#7d504c;--soft:#c8948d;--line:#f6d2c8;
 --rose:#ffc4c4;--roseT:#ffeeee;--honey:#ffdc9c;--honeyT:#fff5de;
---sage:#cfeac2;--sageT:#f0f9eb;--warn:#e57f86;--onc:#6e403d}
+--sage:#cfeac2;--sageT:#f0f9eb;--warn:#e57f86;--onc:#6e403d;--rest:#f3f0ee;--restLine:#d9d2ce;--restInk:#9d938f}
 :root[data-theme]{color-scheme:light}
 :root[data-mode=dark]{color-scheme:dark;--bg:#2b2023;--paper:#36292c;--blush:#443133;--ink:#f7e4df;--soft:#d6aaa3;--line:#6e4c4a;
---rose:#e9a2a6;--roseT:#583b3f;--honey:#e9c489;--honeyT:#5a4235;--sage:#a8cc9b;--sageT:#3b4537;--warn:#f39ca2;--onc:#3a2427}
+--rose:#e9a2a6;--roseT:#583b3f;--honey:#e9c489;--honeyT:#5a4235;--sage:#a8cc9b;--sageT:#3b4537;--warn:#f39ca2;--onc:#3a2427;--rest:#3a3536;--restLine:#5e5658;--restInk:#b3a9a8}
 *{box-sizing:border-box;min-width:0}
 html,body{overscroll-behavior-y:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Huninn,"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
@@ -87,7 +87,11 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .ctl{margin-top:-14px;padding:18px 16px 20px;text-align:center}
 .ctl{transition:background .3s,border-color .3s}
 .ctl.runL{background:var(--roseT);border-color:var(--rose)}.ctl.runR{background:var(--honeyT);border-color:var(--honey)}
-.ctl.rest{border-style:dashed}
+.ctl.rest{border-style:dashed;background:var(--rest);border-color:var(--restLine)}
+.ctl.rest #badge{background:var(--rest);border-color:var(--restLine);color:var(--restInk)}
+.ctl.rest #state{color:var(--restInk)}
+.ctl.rest #timer.rest{color:var(--restInk);opacity:1}
+.ctl.rest .side .blob{filter:url(#rough) saturate(.55)}
 #badge{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:0 14px;border-radius:17px 15px 18px 16px;font-size:16px;border:1.5px solid var(--line);color:var(--soft);background:var(--paper)}
 #badge i{width:10px;height:10px;border-radius:50%;background:currentColor;flex:none}
 .ctl.runL #badge{background:var(--rose);border-color:var(--rose);color:var(--onc)}.ctl.runR #badge{background:var(--honey);border-color:var(--honey);color:var(--onc)}
