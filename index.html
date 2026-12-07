@@ -187,9 +187,27 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .btn.soft{border-color:var(--line);color:var(--warn);font-size:15px}
 .chk{display:flex;gap:10px;align-items:center;font-size:15px}.chk input{width:22px;height:22px;accent-color:var(--warn)}
 .sh p{margin:0;color:var(--soft);font-size:15px}
-.foot{margin-top:18px;color:var(--soft);font-size:14px;display:grid;gap:10px}
-.foot .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
-.foot select{min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);padding:0 10px;font-size:16px}
+.set{margin-top:16px;padding:16px}
+.set h2{font-size:18px;margin:0 0 6px;font-weight:400}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1.5px dashed color-mix(in srgb,var(--line) 60%,transparent)}
+.srow:first-of-type{border-top:0}
+.srow b{display:block;font-weight:400;white-space:nowrap}
+.srow small{display:block;color:var(--soft);font-size:13px;white-space:nowrap}
+.srow select{flex:none;min-height:44px;border-radius:14px 12px 15px 13px;border:1.5px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px;color:var(--ink);width:8.2em}
+.sctl{display:flex;align-items:center;gap:10px;flex:none}
+.btn.sm{min-height:40px;padding:0 12px;font-size:15px}
+.sw2{position:relative;width:52px;height:32px;flex:none}
+.sw2 input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.sw2 i{position:absolute;inset:0;border-radius:16px;background:var(--blush);border:1.5px solid var(--line);transition:background .2s;pointer-events:none}
+.sw2 i::after{content:"";position:absolute;top:3px;left:3px;width:23px;height:23px;border-radius:50%;background:var(--paper);box-shadow:0 1px 3px rgba(120,70,60,.2);transition:transform .2s}
+.sw2 input:checked+i{background:var(--rose);border-color:var(--rose)}
+.sw2 input:checked+i::after{transform:translateX(20px)}
+.sw2 input:focus-visible+i{outline:3px solid var(--warn);outline-offset:2px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px}
+.grid2 .btn,.btn.wide{width:100%;padding:0 8px;white-space:nowrap;font-size:15px}
+.btn.wide{margin-top:10px}
+.cap{margin:10px 0 0;color:var(--soft);font-size:13px;text-align:center}
+.note{margin:18px 4px 0;color:var(--soft);font-size:13px;text-align:center;line-height:1.7}
 .btn{min-height:44px;padding:0 16px;border-radius:16px 13px 15px 14px;border:2px solid var(--line);background:var(--paper)}
 .btn{transition:transform .12s,background .2s}.btn:active,.q:active,.side:active{transform:scale(.96)}
 #tryS.playing{background:var(--honeyT);border-color:var(--honey)}
@@ -205,16 +223,29 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
   <div class="dels" id="dayDels"><button class="mini" id="delDay">刪除這天全部紀錄</button></div>
 </section>
 
-<div class="foot">
-  <div class="row"><label>每餐間隔 <select id="intv"><option value="2">2</option><option value="2.5">2.5</option><option value="3">3</option><option value="3.5">3.5</option><option value="4">4</option></select> 小時（從開始餵算起）</label></div>
-  <div class="row"><label class="chk"><input type="checkbox" id="snd">時間到時播放提示音（頁面開著時）</label><button class="btn" id="tryS"><span id="tryT">試聽</span><span class="wave" aria-hidden="true">♪</span></button></div>
-  <div class="row"><label>休息超過 <select id="gap"><option>15</option><option>20</option><option>30</option><option>45</option><option>60</option></select> 分鐘，就算新的一餐</label></div>
-  <div class="row"><button class="btn" id="copy">複製這天的紀錄</button><span id="sync">儲存中…</span></div>
-  <div class="row"><span>備份</span><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="expB">匯出備份</button><button class="btn" id="impB">匯入備份</button></span></div>
-  <div class="row"><button class="btn soft" id="delAll">清空全部紀錄</button><button class="btn" id="restore" hidden></button></div>
+<section class="set hd">
+  <h2>設定</h2>
+  <div class="srow"><div><b>每餐間隔</b><small>從開始餵算起</small></div>
+    <select id="intv"><option value="2">2 小時</option><option value="2.5">2.5 小時</option><option value="3">3 小時</option><option value="3.5">3.5 小時</option><option value="4">4 小時</option></select></div>
+  <div class="srow"><div><b>算新的一餐</b><small>休息超過這個時間</small></div>
+    <select id="gap"><option value="15">15 分鐘</option><option value="20">20 分鐘</option><option value="30">30 分鐘</option><option value="45">45 分鐘</option><option value="60">60 分鐘</option></select></div>
+  <div class="srow"><div><b>提示音</b><small>頁面開著時才會響</small></div>
+    <div class="sctl"><button class="btn sm" id="tryS"><span id="tryT">試聽</span><span class="wave" aria-hidden="true">♪</span></button><label class="sw2"><input type="checkbox" id="snd" aria-label="時間到時播放提示音"><i></i></label></div></div>
+</section>
+
+<section class="set hd">
+  <h2>紀錄與備份</h2>
+  <div class="grid2">
+    <button class="btn" id="copy">複製這天紀錄</button>
+    <button class="btn" id="expB">匯出備份</button>
+    <button class="btn" id="impB">匯入備份</button>
+    <button class="btn soft" id="delAll">清空全部</button>
+  </div>
+  <button class="btn wide" id="restore" hidden></button>
   <textarea id="copyBox" hidden readonly></textarea>
-  <p style="margin:0">這裡只做紀錄，不推算奶量。喝得夠不夠、要不要補，請以寶寶體重和醫護人員的判斷為準。</p>
-</div>
+  <p class="cap" id="sync">儲存中…</p>
+</section>
+<p class="note">這裡只做紀錄，不推算奶量。<br>喝夠沒、要不要補，請依寶寶體重與醫護建議。</p>
 </main>
 
 <style>
