@@ -148,8 +148,10 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .ex.try{background:transparent;border-style:dashed;color:var(--soft)}
 .sum3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px;text-align:center}
 .sum3 div{background:var(--bg);border-radius:14px;padding:8px 4px}
-.sum3 b{display:block;font-weight:400;font-size:22px}
-.sum3 small{color:var(--soft);font-size:13px}
+.sum3 b,.stats b{display:block;font-weight:400;font-size:clamp(17px,5.4vw,22px);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sum3 small,.stats small{display:block;font-size:clamp(11px,3.5vw,13px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sum3 b i,.stats b i{font-style:normal;font-size:12px;color:var(--soft);margin:0 1px}
+.sum3 small{color:var(--soft)}
 </style>
 <style>
 #a2hs{margin-top:16px;padding:14px;background:var(--honeyT);border-color:var(--honey);font-size:15px}
@@ -197,8 +199,8 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .daynav strong{font-weight:400;font-size:18px}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
 .stats div{background:var(--blush);border-radius:16px 14px 17px 13px;padding:10px 4px}
-.stats b{display:block;font-weight:400;font-size:22px;line-height:1.2}
-.stats small{color:var(--soft);font-size:13px}
+
+.stats small{color:var(--soft)}
 .log{list-style:none;margin:14px 0 0;padding:0}
 .log>li{border-top:1.5px dashed color-mix(in srgb,var(--line) 45%,transparent);padding:10px 0}
 .lh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -322,6 +324,7 @@ const pad=n=>String(n).padStart(2,'0');
 const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
 const mins=ms=>Math.max(0,Math.round(ms/60000));
 const dur=ms=>{const m=mins(ms);if(m===0&&ms>=1000)return '不到 1 分';return m<60?m+' 分':Math.floor(m/60)+' 小時 '+(m%60?m%60+' 分':'')};
+const durH=ms=>{const m=mins(ms),h=Math.floor(m/60);return h?h+'<i>時</i>'+(m%60?(m%60)+'<i>分</i>':''):m+'<i>分</i>'};
 const clock=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600);return (h?h+':'+pad(Math.floor(s/60)%60):pad(Math.floor(s/60)))+':'+pad(s%60)};
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -501,7 +504,7 @@ function renderLive(){
     $('tl').innerHTML=m.bouts.map(b=>`<i class="${b.side}${isTry(b)?' try':''}" style="left:${(b.s-m.s)/span*100}%;width:${(bEnd(b)-b.s)/span*100}%"></i>`).join('');
     let k=0;$('boutChips').innerHTML=m.bouts.map(b=>isTry(b)?`<span class="chip try num">試含乳・${SIDE[b.side]} ${clock(bEnd(b)-b.s)}</span>`:`<span class="chip ${b.side} num">${++k}・${SIDE[b.side]} ${clock(bEnd(b)-b.s)}</span>`).join('');
     $('mealTry').hidden=!m.tries;$('mealTry').textContent='另有試含乳 '+m.tries+' 次，不算進吸奶時間';
-    $('mealSum').innerHTML=`<div><b class="num">${dur(m.total)}</b><small>有效吸奶 ${m.n} 段</small></div><div><b class="num">${dur(m.L)}</b><small>左邊</small></div><div><b class="num">${dur(m.R)}</b><small>右邊</small></div>`}
+    $('mealSum').innerHTML=`<div><b class="num">${durH(m.total)}</b><small>有效吸奶 ${m.n} 段</small></div><div><b class="num">${durH(m.L)}</b><small>左邊</small></div><div><b class="num">${durH(m.R)}</b><small>右邊</small></div>`;fitLater()}
 }
 function renderDay(){
   const today=dayKey(Date.now());
@@ -511,12 +514,13 @@ function renderDay(){
   const ms=sessions().filter(m=>dayKey(m.s)===view), xs=S.extras.filter(x=>dayKey(x.t)===view);
   const tot=ms.reduce((a,m)=>a+m.total,0), f=t=>xs.filter(x=>x.type===t);
   const ml=t=>f(t).reduce((a,x)=>a+(x.ml||0),0);
-  $('stats').innerHTML=[[ms.length+' 餐','親餵'],[dur(tot),'親餵總時間'],[ml('formula')+ml('ebm')+' cc','補餵'],
-    [f('wet').length+' 片','濕尿布'],[f('poo').length+' 片','便便'],[ml('formula')+'／'+ml('ebm'),'配方／母乳 cc']]
-    .map(([b,s])=>`<div><b class="num">${esc(b)}</b><small>${s}</small></div>`).join('');
+  const u=(n,t)=>`${n}<i>${t}</i>`;
+  $('stats').innerHTML=[[u(ms.length,'餐'),'親餵'],[durH(tot),'親餵總時間'],[u(ml('formula')+ml('ebm'),'cc'),'補餵'],
+    [u(f('wet').length,'片'),'濕尿布'],[u(f('poo').length,'片'),'便便'],[ml('formula')+'<i>/</i>'+ml('ebm'),'配方/母乳 cc']]
+    .map(([b,s])=>`<div><b class="num">${b}</b><small>${s}</small></div>`).join('');
   const row=(k,id,cls,inner)=>`<div class="sw"><button class="del" data-del="${k}:${id}" tabindex="-1">刪除</button><div class="ex ${cls}" role="button" tabindex="0" data-${k}="${id}">${inner}</div></div>`;
   const items=[...ms.map(m=>({t:m.s,m})),...xs.map(x=>({t:x.t,x}))].sort((a,b)=>b.t-a.t);
-  $('log').innerHTML=items.length?items.map(it=>{
+  fitLater();$('log').innerHTML=items.length?items.map(it=>{
     if(it.m){const m=it.m;return `<li><div class="lh"><span class="num">${hm(m.s)} 起・${m.n} 段・${dur(m.total)}${m.tries?'・試含乳 '+m.tries+' 次':''}</span><span class="num">左 ${dur(m.L)}／右 ${dur(m.R)}</span></div>
       <div class="bts">${m.bouts.map(b=>row('b',b.id,isTry(b)?'try':b.side,`<span class="num">${hm(b.s)}–${b.e?hm(b.e):'進行中'}</span><span class="num">${isTry(b)?'試含乳・'+SIDE[b.side]+' '+clock(b.e-b.s):SIDE[b.side]+'邊 '+dur(bEnd(b)-b.s)}</span>`)).join('')}</div>
       <button class="mini" data-m="${m.bouts[0].id}">刪除這一餐</button></li>`}
@@ -610,6 +614,9 @@ $('impB').onclick=()=>{
     backup('匯入備份');S.bouts.push(...nb);S.extras.push(...nx);persist();toast('已匯入 '+(nb.length+nx.length)+' 筆紀錄',true)};
   open();
 };
+let fitQ=0;function fitLater(){if(!fitQ)fitQ=requestAnimationFrame(()=>{fitQ=0;fitNums()})}
+function fitNums(){document.querySelectorAll('.stats b,.sum3 b').forEach(e=>{e.style.fontSize='';let f=parseFloat(getComputedStyle(e).fontSize);while(e.scrollWidth>e.clientWidth+1&&f>12){f-=1;e.style.fontSize=f+'px'}})}
+addEventListener('resize',()=>fitNums());
 function renderAll(){$('gap').value=String(S.gap);$('tryLen').value=String(S.tryS||60);$('intv').value=String(S.interval||4);$('snd').checked=S.sound!==false;renderLive();renderDay()}
 
 /* ---------- copy ---------- */
