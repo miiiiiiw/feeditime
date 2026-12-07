@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="一隻手就能記錄的親餵計時小本本：左右側分段、自動分餐、下一餐倒數、補餵與尿布紀錄。資料只存在你的手機裡。">
+<meta name="theme-color" content="#ffeae4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="喝奶小本本">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>喝奶小本本</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tender, quiet, one hand at 3am — few hues, lots of air
+   IDEA: a hand-kept baby notebook — wobbly pencil borders, soft paper
+   PICTURE: the two big breast-side buttons + the timer are the picture
+   COLOUR/TYPE: milk paper, blush field, rose (左) honey (右) sage (尿布); Huninn rounded
+   LAYOUT: one column ≤560px: timer → buttons → this meal → quick add → today */
+:root{color-scheme:light;
+--bg:#fffaf7;--paper:#ffffff;--blush:#ffeae4;
+--ink:#7d504c;--soft:#c8948d;--line:#f6d2c8;
+--rose:#ffc4c4;--roseT:#ffeeee;--honey:#ffdc9c;--honeyT:#fff5de;
+--sage:#cfeac2;--sageT:#f0f9eb;--warn:#e57f86;--onc:#6e403d}
+:root[data-theme]{color-scheme:light}
+:root[data-mode=dark]{color-scheme:dark;--bg:#2b2023;--paper:#36292c;--blush:#443133;--ink:#f7e4df;--soft:#d6aaa3;--line:#6e4c4a;
+--rose:#e9a2a6;--roseT:#583b3f;--honey:#e9c489;--honeyT:#5a4235;--sage:#a8cc9b;--sageT:#3b4537;--warn:#f39ca2;--onc:#3a2427}
+*{box-sizing:border-box;min-width:0}
+html,body{overscroll-behavior-y:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Huninn,"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:0 max(4vw,14px) 40px}
+.hd{border:2px solid var(--line);border-radius:22px 28px 20px 26px/26px 20px 28px 22px;background:var(--paper)}
+[hidden]{display:none!important}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--blush);padding:18px max(4vw,14px) 26px;border-radius:0 0 36px 30px/0 0 22px 28px}
+.top .in{max-width:560px;margin:0 auto;display:flex;gap:14px;align-items:center}
+.top h1{font-size:26px;line-height:1.1;margin:0;font-weight:400}
+.top svg{flex:none;width:64px;height:64px}
+.top .in>div{flex:1}
+#mode{flex:none;align-self:center;min-height:44px;padding:0 14px 0 10px;border-radius:22px 20px 23px 19px;border:2px solid var(--line);background:var(--paper);display:flex;align-items:center;gap:6px;font-size:15px}
+#mode svg{width:22px;height:22px}
+.sinceRow{max-width:560px;margin:8px auto 0}
+#since{margin:0;color:var(--soft);font-size:15px;display:inline-block;padding:3px 12px;border-radius:14px 12px 15px 13px;background:var(--paper);transition:background .3s}
+#since b{color:var(--ink);font-weight:400}
+#since.soon{background:var(--honeyT);border:1.5px solid var(--honey)}
+#since.late{background:var(--roseT);border:1.5px solid var(--warn);color:var(--warn)}#since.late b{color:var(--warn)}
+</style>
+<header class="top"><div class="in">
+  <svg viewBox="0 0 64 64" aria-hidden="true">
+    <filter id="rough"><feTurbulence baseFrequency=".04" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="2.2"/></filter>
+    <g filter="url(#rough)" stroke="var(--line)" stroke-width="2" stroke-linecap="round" fill="none">
+      <path d="M32 7C24 20 15 29 15 40a17 17 0 0 0 34 0C49 29 40 20 32 7Z" fill="var(--paper)"/>
+      <path d="M25 40q2.5 2.5 5 0M34 40q2.5 2.5 5 0"/>
+      <path d="M29 47q3 2.4 6 0"/>
+      <circle cx="22" cy="45" r="2.6" fill="var(--roseT)" stroke="none"/><circle cx="42" cy="45" r="2.6" fill="var(--roseT)" stroke="none"/>
+      <path d="M52 12l1.5 3.5 3.5 1.5-3.5 1.5L52 22l-1.5-3.5L47 17l3.5-1.5Z" fill="var(--honeyT)"/>
+    </g>
+  </svg>
+  <div><h1>喝奶小本本</h1></div>
+  <button id="mode" aria-label="切換白天／夜間配色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" id="mIcon"></svg><span id="mText">夜間</span></button>
+</div><div class="sinceRow"><p id="since">還沒有紀錄，準備好就按一邊開始</p></div></header>
+
+<style>
+.ctl{margin-top:-14px;padding:18px 16px 20px;text-align:center}
+#state{color:var(--soft);font-size:15px;min-height:1.5em}
+#timer{font-size:clamp(56px,17vw,84px);line-height:1.05;margin:2px 0 6px;letter-spacing:.02em}
+#timer.rest{color:var(--soft)}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:360px;margin:6px auto 0}
+.side{position:relative;aspect-ratio:1;border:0;background:none;padding:0;display:grid;place-items:center}
+.side svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.side .blob{fill:var(--paper);transition:fill .25s}
+.side[data-s=L] .blob{fill:var(--roseT)}.side[data-s=R] .blob{fill:var(--honeyT)}
+.side.on[data-s=L] .blob{fill:var(--rose)}.side.on[data-s=R] .blob{fill:var(--honey)}
+.side.on svg{animation:breathe 3.2s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.04)}}
+.side span{position:relative;display:block;font-size:30px;line-height:1.1}
+.side small{position:relative;display:block;font-size:14px;color:var(--soft);margin-top:4px}
+.side.on span,.side.on small{color:var(--onc)}
+.side.on small{opacity:.95}
+#hint{margin:12px 0 0;font-size:15px;color:var(--soft)}
+#hint b{font-weight:400;color:var(--ink)}
+.link{border:0;background:none;color:var(--soft);text-decoration:underline wavy color-mix(in srgb,var(--soft) 50%,transparent);text-underline-offset:5px;padding:10px;min-height:44px}
+</style>
+<style>
+#a2hs{margin:14px auto 0;max-width:560px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start;background:var(--honeyT);border-color:var(--honey);font-size:15px}
+#a2hs p{margin:0;flex:1}
+#a2hs button{border:0;background:none;min-width:44px;min-height:44px;font-size:20px;color:var(--soft);margin:-10px -8px -10px 0}
+</style>
+<div class="wrap" style="padding-bottom:0"><div id="a2hs" class="hd" hidden><p>建議把我<b style="font-weight:400;color:var(--ink)">加入主畫面</b>：在 Safari 按「分享」→「加入主畫面」。從主畫面打開會像 App 一樣，紀錄也比較不會被手機自動清掉。</p><button id="a2hsX" aria-label="關閉提示">×</button></div></div>
+<main class="wrap">
+<section class="ctl hd" aria-live="polite">
+  <div id="state">準備好就按一邊開始</div>
+  <div id="timer" class="num">00:00</div>
+  <div class="sides">
+    <button class="side" data-s="L" id="bL" aria-label="左邊"><svg viewBox="0 0 100 100"><path class="blob" d="M50 4C76 3 97 22 96 50S77 97 49 96 3 78 4 49 25 5 50 4Z" stroke="var(--line)" stroke-width="2.2" filter="url(#rough)"/></svg><div><span>左邊</span><small id="sL">開始</small></div></button>
+    <button class="side" data-s="R" id="bR" aria-label="右邊"><svg viewBox="0 0 100 100"><path class="blob" d="M51 5C78 4 96 24 95 51S75 96 48 95 4 76 5 48 24 6 51 5Z" stroke="var(--line)" stroke-width="2.2" filter="url(#rough)"/></svg><div><span>右邊</span><small id="sR">開始</small></div></button>
+  </div>
+  <p id="hint"></p>
+  <button class="link" id="endMeal" hidden>這一餐結束了</button>
+</section>
+
+<style>
+.meal{margin-top:16px;padding:16px}
+.meal h2,.today h2{font-size:18px;margin:0 0 10px;font-weight:400;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.meal h2 .num,.today h2 small{color:var(--soft);font-size:15px}
+.tl{position:relative;height:30px;border-radius:15px;background:var(--blush);overflow:hidden}
+.tl i{position:absolute;top:4px;bottom:4px;border-radius:11px 13px 10px 12px;min-width:6px}
+.tl i.L{background:var(--rose)}.tl i.R{background:var(--honey)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{border:1.5px solid var(--line);border-radius:14px 16px 13px 15px;padding:4px 11px;font-size:15px;background:var(--paper)}
+.chip.L{background:var(--roseT)}.chip.R{background:var(--honeyT)}
+.sum3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px;text-align:center}
+.sum3 div{background:var(--bg);border-radius:14px;padding:8px 4px}
+.sum3 b{display:block;font-weight:400;font-size:22px}
+.sum3 small{color:var(--soft);font-size:13px}
+</style>
+<section class="meal hd" id="meal" hidden>
+  <h2>這一餐 <span class="num" id="mealRange"></span></h2>
+  <div class="tl" id="tl"></div>
+  <div class="chips" id="boutChips"></div>
+  <div class="sum3" id="mealSum"></div>
+</section>
+
+<style>
+.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.q{min-height:64px;padding:8px 6px;font-size:16px;line-height:1.25}
+.q small{display:block;color:var(--soft);font-size:13px}
+.q.feed{background:var(--roseT)}.q.wet{background:var(--sageT)}.q.poo{background:var(--honeyT)}
+</style>
+<div class="quick">
+  <button class="q feed hd" id="qFeed">補餵<small>配方或瓶餵</small></button>
+  <button class="q wet hd" id="qWet">濕尿布<small>按一下記一片</small></button>
+  <button class="q poo hd" id="qPoo">便便<small>按一下記一片</small></button>
+</div>
+
+<style>
+.today{margin-top:16px;padding:16px}
+.daynav{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px}
+.daynav button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);font-size:20px}
+.daynav button:disabled{opacity:.3}
+.daynav strong{font-weight:400;font-size:18px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.stats div{background:var(--blush);border-radius:16px 14px 17px 13px;padding:10px 4px}
+.stats b{display:block;font-weight:400;font-size:22px;line-height:1.2}
+.stats small{color:var(--soft);font-size:13px}
+.log{list-style:none;margin:14px 0 0;padding:0}
+.log>li{border-top:1.5px dashed color-mix(in srgb,var(--line) 45%,transparent);padding:10px 0}
+.lh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.lh span:last-child{color:var(--soft);font-size:15px}
+.bts{display:grid;gap:6px;margin-top:8px}
+.sw{position:relative;overflow:hidden}
+.sw .del{position:absolute;top:0;bottom:0;right:0;width:76px;border:1.5px solid var(--warn);border-radius:13px 11px 14px 12px;background:var(--roseT);color:var(--warn);font-size:15px;opacity:0;transition:opacity .2s}
+.sw.open .del{opacity:1}
+.ex{position:relative;width:100%;text-align:start;display:flex;justify-content:space-between;gap:8px;font-size:15px;min-height:46px;align-items:center;border:1.5px solid var(--line);border-radius:12px 14px 11px 13px;background:var(--paper);padding:6px 12px;touch-action:pan-y;transition:width .2s;user-select:none;-webkit-user-select:none}
+.ex.drag{transition:none}
+.ex.wet{background:var(--sageT)}.ex.poo{background:var(--honeyT)}.ex.feed,.ex.L{background:var(--roseT)}.ex.R{background:var(--honeyT)}
+.swhint{color:var(--soft);font-size:13px;text-align:center;margin:10px 0 0}
+.empty{color:var(--soft);text-align:center;padding:22px 0 8px;font-size:15px}
+.mini{border:0;background:none;color:var(--warn);font-size:14px;min-height:40px;padding:4px 2px;margin-top:2px}
+.dels{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:10px;border-top:1.5px dashed var(--line);padding-top:8px}
+.btn.soft{border-color:var(--line);color:var(--warn);font-size:15px}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px}.chk input{width:22px;height:22px;accent-color:var(--warn)}
+.sh p{margin:0;color:var(--soft);font-size:15px}
+.foot{margin-top:18px;color:var(--soft);font-size:14px;display:grid;gap:10px}
+.foot .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.foot select{min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);padding:0 10px;font-size:16px}
+.btn{min-height:44px;padding:0 16px;border-radius:16px 13px 15px 14px;border:2px solid var(--line);background:var(--paper)}
+.btn{transition:transform .12s,background .2s}.btn:active,.q:active,.side:active{transform:scale(.96)}
+#tryS.playing{background:var(--honeyT);border-color:var(--honey)}
+#tryS .wave{display:inline-block;margin-inline-start:4px}
+#tryS.playing .wave{animation:wv .6s ease-in-out infinite alternate}@keyframes wv{to{transform:scale(1.3) rotate(-8deg)}}
+.btn.pri{background:var(--rose);color:var(--onc);border-color:var(--rose)}
+#copyBox{width:100%;min-height:150px;font-size:14px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);padding:10px}
+</style>
+<section class="today hd">
+  <div class="daynav"><button id="prev" aria-label="前一天">‹</button><strong id="dayLabel">今天</strong><button id="next" aria-label="後一天">›</button></div>
+  <div class="stats" id="stats"></div>
+  <ul class="log" id="log"></ul>
+  <div class="dels" id="dayDels"><button class="mini" id="delDay">刪除這天全部紀錄</button></div>
+</section>
+
+<div class="foot">
+  <div class="row"><label>每餐間隔 <select id="intv"><option value="2">2</option><option value="2.5">2.5</option><option value="3">3</option><option value="3.5">3.5</option><option value="4">4</option></select> 小時（從開始餵算起）</label></div>
+  <div class="row"><label class="chk"><input type="checkbox" id="snd">時間到時播放提示音（頁面開著時）</label><button class="btn" id="tryS"><span id="tryT">試聽</span><span class="wave" aria-hidden="true">♪</span></button></div>
+  <div class="row"><label>休息超過 <select id="gap"><option>15</option><option>20</option><option>30</option><option>45</option><option>60</option></select> 分鐘，就算新的一餐</label></div>
+  <div class="row"><button class="btn" id="copy">複製這天的紀錄</button><span id="sync">儲存中…</span></div>
+  <div class="row"><span>備份</span><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="expB">匯出備份</button><button class="btn" id="impB">匯入備份</button></span></div>
+  <div class="row"><button class="btn soft" id="delAll">清空全部紀錄</button><button class="btn" id="restore" hidden></button></div>
+  <textarea id="copyBox" hidden readonly></textarea>
+  <p style="margin:0">這裡只做紀錄，不推算奶量。喝得夠不夠、要不要補，請以寶寶體重和醫護人員的判斷為準。</p>
+</div>
+</main>
+
+<style>
+dialog{border:0;padding:0;background:transparent;color:var(--ink);width:min(520px,94vw);max-height:90vh}
+dialog::backdrop{background:rgba(90,80,75,.28)}
+.sh{padding:18px;display:grid;gap:14px}
+.sh h3{margin:0;font-weight:400;font-size:20px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{flex:1 1 auto;min-height:44px;border:1.5px solid var(--line);border-radius:14px 12px 15px 13px;background:var(--bg);padding:0 12px}
+.seg button.on{background:var(--rose);border-color:var(--rose);color:var(--onc)}
+.fl{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.fl input{font-size:16px;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);padding:0 10px}
+.ml{display:flex;align-items:center;gap:8px}
+.ml input{width:5.5em;text-align:center}
+.ml button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);font-size:20px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}.acts .sp{flex:1}
+.btn.danger{color:var(--warn);border-color:var(--warn)}
+#toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,12px);opacity:0;visibility:hidden;pointer-events:none;transition:transform .25s,opacity .25s,visibility 0s .25s;background:var(--paper);color:var(--ink);border:2px solid var(--line);box-shadow:0 6px 20px rgba(200,150,130,.18);border-radius:18px 15px 17px 16px;padding:8px 8px 8px 16px;display:flex;gap:10px;align-items:center;z-index:9;width:max-content;max-width:92vw}
+#toast.show{transform:translate(-50%,0);opacity:1;visibility:visible;pointer-events:auto;transition:transform .25s,opacity .25s}
+#toast button{white-space:nowrap;border:0;background:var(--roseT);color:var(--ink);border-radius:12px;min-height:40px;padding:0 14px}
+</style>
+<dialog id="dlg"><div class="sh hd" id="sheet"></div></dialog>
+<div id="toast" role="status"><span id="tMsg"></span><button id="tUndo">復原</button></div>
+
+<script>
+{
+const MODEKEY='feedlog-mode',root=document.documentElement;
+const SUN='<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>';
+const MOON='<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z"/>';
+function setMode(m){root.dataset.mode=m;const d=m==='dark';document.getElementById('mIcon').innerHTML=d?SUN:MOON;document.getElementById('mText').textContent=d?'白天':'夜間';try{localStorage.setItem(MODEKEY,m)}catch(e){}}
+let m0='light';try{m0=localStorage.getItem(MODEKEY)||'light'}catch(e){}
+setMode(m0);
+document.getElementById('mode').onclick=()=>setMode(root.dataset.mode==='dark'?'light':'dark');
+}
+{
+const WEB=true;
+const KEY='feedlog-v1', $=id=>document.getElementById(id);
+let S={v:1,u:0,bouts:[],extras:[],gap:30,interval:4,sound:true,forceNew:false};
+try{const j=localStorage.getItem(KEY);if(j)S=Object.assign(S,JSON.parse(j))}catch(e){}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const pad=n=>String(n).padStart(2,'0');
+const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const mins=ms=>Math.max(0,Math.round(ms/60000));
+const dur=ms=>{const m=mins(ms);if(m===0&&ms>=1000)return '不到 1 分';return m<60?m+' 分':Math.floor(m/60)+' 小時 '+(m%60?m%60+' 分':'')};
+const clock=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600);return (h?h+':'+pad(Math.floor(s/60)%60):pad(Math.floor(s/60)))+':'+pad(s%60)};
+const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SIDE={L:'左',R:'右'}, EX={formula:'配方奶',ebm:'母乳瓶餵',wet:'濕尿布',poo:'便便'};
+const running=()=>S.bouts.find(b=>!b.e);
+const bEnd=b=>b.e||Date.now();
+let view=dayKey(Date.now()), wake=null;
+
+function sessions(){
+  const out=[];let cur=null,last=0;
+  [...S.bouts].sort((a,b)=>a.s-b.s).forEach(b=>{
+    if(!cur||b.ns||b.s-last>S.gap*60000){cur={s:b.s,bouts:[],L:0,R:0,total:0};out.push(cur);last=0}
+    const d=bEnd(b)-b.s;cur.bouts.push(b);cur[b.side]+=d;cur.total+=d;last=Math.max(last,bEnd(b));cur.e=last;
+  });
+  return out;
+}
+function currentMeal(ss){
+  const m=ss[ss.length-1];if(!m)return null;
+  if(running())return m;
+  if(!S.forceNew&&Date.now()-m.e<=S.gap*60000)return m;
+  return null;
+}
+
+/* ---------- save & sync ---------- */
+let ref=null,writing=false,again=false;
+function setSync(t){$('sync').textContent=t}
+function persist(){S.u=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}push();renderAll()}
+async function push(){
+  if(!ref)return; if(writing){again=true;return}
+  writing=true;
+  try{await ref.set(JSON.parse(JSON.stringify(S)));setSync('已存到你的帳號，換手機也看得到')}catch(e){setSync('暫時只存在這支手機')}
+  writing=false; if(again){again=false;push()}
+}
+const unwrap=s=>{if(!s)return null;if(typeof s.data==='function')return s.exists===false?null:s.data();if(s.data&&typeof s.data==='object')return s.data;return s};
+function adopt(r){if(r&&Array.isArray(r.bouts)&&(r.u||0)>(S.u||0)){S=Object.assign({v:1,u:0,bouts:[],extras:[],gap:30,interval:4,sound:true,forceNew:false},r);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}renderAll();return true}return false}
+if(WEB)setSync('存在這支手機裡・記得定期匯出備份');
+else (async()=>{
+  const fail=setTimeout(()=>{if(!ref)setSync('只存在這支手機的瀏覽器')},10000);
+  try{
+    if(!window.claude||!window.claude.use)throw 0;
+    const db=await window.claude.use('db'), user=await window.claude.use('user');
+    if(!db||!user)throw 0;
+    const id=await user.id();
+    const r=db.collection('data/users/'+id).doc('feedlog');
+    const got=unwrap(await r.get());ref=r;clearTimeout(fail);
+    if(!adopt(got))push();else setSync('已存到你的帳號，換手機也看得到');
+    if(r.onSnapshot)r.onSnapshot(s=>{if(!writing)adopt(unwrap(s))});
+  }catch(e){clearTimeout(fail);setSync('只存在這支手機的瀏覽器')}
+})();
+
+/* ---------- actions ---------- */
+let undoState=null,tTimer=0;
+function toast(msg,undo){
+  $('tMsg').textContent=msg;$('tUndo').hidden=!undo;$('toast').classList.add('show');
+  clearTimeout(tTimer);tTimer=setTimeout(()=>$('toast').classList.remove('show'),5000);
+}
+function snap(){undoState=JSON.stringify(S)}
+$('tUndo').onclick=()=>{if(undoState){const u=S.u;S=JSON.parse(undoState);S.u=u;undoState=null;persist();$('toast').classList.remove('show')}};
+
+async function keepAwake(on){
+  try{if(on&&!wake&&navigator.wakeLock)wake=await navigator.wakeLock.request('screen');if(!on&&wake){await wake.release();wake=null}}catch(e){wake=null}
+}
+function tapSide(side){
+  const now=Date.now(),r=running();
+  if(r){r.e=now;if(now-r.s<3000)S.bouts=S.bouts.filter(b=>b!==r);
+    if(r.side===side){keepAwake(false);persist();return}}
+  const b={id:uid(),s:now,e:null,side};if(S.forceNew)b.ns=true;S.forceNew=false;
+  S.bouts.push(b);keepAwake(true);persist();
+}
+$('bL').onclick=()=>tapSide('L');$('bR').onclick=()=>tapSide('R');
+$('endMeal').onclick=()=>{const r=running();if(r)r.e=Date.now();S.forceNew=true;keepAwake(false);persist();toast('這一餐記好了，下一次會算新的一餐')};
+function addEx(type,ml,t){snap();S.extras.push({id:uid(),t:t||Date.now(),type,ml});persist();toast('已記錄'+EX[type]+(ml?' '+ml+' cc':''),true)}
+$('qWet').onclick=()=>addEx('wet');$('qPoo').onclick=()=>addEx('poo');
+$('qFeed').onclick=()=>openEx(null);
+$('gap').onchange=e=>{S.gap=+e.target.value;persist()};
+$('intv').onchange=e=>{S.interval=+e.target.value;persist()};
+$('snd').onchange=e=>{S.sound=e.target.checked;unlockAudio();persist()};
+let tryTimer=0;
+$('tryS').onclick=async()=>{unlockAudio();const b=$('tryS');
+  try{if(actx&&actx.state!=='running')await actx.resume()}catch(e){}
+  if(!actx||actx.state!=='running'){toast('這支手機目前無法播放聲音');return}
+  chime();b.classList.add('playing');$('tryT').textContent='播放中';clearTimeout(tryTimer);
+  tryTimer=setTimeout(()=>{b.classList.remove('playing');$('tryT').textContent='試聽'},3000);
+  toast('沒聽到的話，請確認手機不是靜音模式、音量有開')};
+/* gentle chime (only while page is open) */
+let actx=null;
+function unlockAudio(){try{if(!actx){const A=window.AudioContext||window.webkitAudioContext;if(A)actx=new A()}if(actx&&actx.state==='suspended')actx.resume()}catch(e){}}
+document.addEventListener('pointerdown',unlockAudio,{passive:true});
+function chime(){if(!actx)return;const t0=actx.currentTime+.05;
+  [[659.3,0],[880,.32],[1046.5,.64],[880,1.5],[1046.5,1.82]].forEach(([f,dt])=>{const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f;
+    g.gain.setValueAtTime(0,t0+dt);g.gain.linearRampToValueAtTime(.18,t0+dt+.03);g.gain.exponentialRampToValueAtTime(.001,t0+dt+1.1);o.connect(g).connect(actx.destination);o.start(t0+dt);o.stop(t0+dt+1.2)})}
+function chimeOnce(id){if(S.sound===false)return;let done='';try{done=localStorage.getItem('feedlog-chimed')||''}catch(e){}
+  if(done===String(id))return;try{localStorage.setItem('feedlog-chimed',String(id))}catch(e){}chime()}
+$('prev').onclick=()=>shiftDay(-1);$('next').onclick=()=>shiftDay(1);
+function shiftDay(n){const [y,m,d]=view.split('-').map(Number);view=dayKey(new Date(y,m-1,d+n));renderDay()}
+
+/* ---------- sheets ---------- */
+const dlg=$('dlg'),sheet=$('sheet');let onSeg=null;
+const setHM=(base,v)=>{const d=new Date(base),[h,m]=v.split(':').map(Number);d.setHours(h,m,0,0);return d.getTime()};
+function seg(name,opts,cur){return `<div class="seg" data-g="${name}">${opts.map(([k,l])=>`<button type="button" data-v="${k}" class="${k===cur?'on':''}">${l}</button>`).join('')}</div>`}
+function bindSeg(){sheet.querySelectorAll('.seg').forEach(g=>g.onclick=e=>{const b=e.target.closest('button');if(!b)return;g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));g.dataset.cur=b.dataset.v;onSeg&&onSeg()})}
+const segVal=n=>{const g=sheet.querySelector(`[data-g="${n}"]`);return g.dataset.cur||g.querySelector('.on')?.dataset.v};
+function open(){try{dlg.showModal()}catch(e){dlg.setAttribute('open','')}}
+function close(){try{dlg.close()}catch(e){dlg.removeAttribute('open')}}
+
+function openBout(id){
+  const b=S.bouts.find(x=>x.id===id);if(!b)return;
+  sheet.innerHTML=`<h3>修改這一段</h3>${seg('side',[['L','左邊'],['R','右邊']],b.side)}
+  <label class="fl">開始<input type="time" id="fS" value="${hm(b.s)}"></label>
+  <label class="fl">結束${b.e?`<input type="time" id="fE" value="${hm(b.e)}">`:'<span>進行中</span>'}</label>
+  <div class="acts"><button class="btn danger" id="fDel">刪除</button><span class="sp"></span><button class="btn" id="fNo">取消</button><button class="btn pri" id="fOk">儲存</button></div>`;
+  bindSeg();onSeg=null;
+  $('fNo').onclick=close;
+  $('fDel').onclick=()=>{snap();S.bouts=S.bouts.filter(x=>x!==b);close();persist();toast('已刪除這一段',true)};
+  $('fOk').onclick=()=>{snap();b.side=segVal('side');b.s=setHM(b.s,$('fS').value||hm(b.s));
+    if(b.e&&$('fE')){let e=setHM(b.s,$('fE').value||hm(b.e));if(e<b.s)e+=864e5;b.e=e}
+    close();persist();toast('已更新',true)};
+  open();
+}
+function openEx(id){
+  const x=id?S.extras.find(e=>e.id===id):{type:'formula',ml:30,t:Date.now()};if(!x)return;
+  sheet.innerHTML=`<h3>${id?'修改紀錄':'補餵'}</h3>${seg('type',Object.entries(EX),x.type)}
+  <div class="fl" id="mlRow">份量<div class="ml"><button type="button" id="mM" aria-label="減少">−</button><input id="fMl" type="number" inputmode="numeric" min="0" step="5" value="${x.ml||30}"><span>cc</span><button type="button" id="mP" aria-label="增加">+</button></div></div>
+  <div class="seg" id="pre">${[10,20,30,40,60,80,100].map(v=>`<button type="button" data-ml="${v}">${v}</button>`).join('')}</div>
+  <label class="fl">時間<input type="time" id="fT" value="${hm(x.t)}"></label>
+  <div class="acts">${id?'<button class="btn danger" id="fDel">刪除</button>':''}<span class="sp"></span><button class="btn" id="fNo">取消</button><button class="btn pri" id="fOk">儲存</button></div>`;
+  bindSeg();
+  const ml=$('fMl'),sync=()=>{const f=['formula','ebm'].includes(segVal('type'));$('mlRow').hidden=$('pre').hidden=!f};
+  onSeg=sync;sync();
+  $('mM').onclick=()=>ml.value=Math.max(0,(+ml.value||0)-5);$('mP').onclick=()=>ml.value=(+ml.value||0)+5;
+  $('pre').onclick=e=>{const b=e.target.closest('button');if(b)ml.value=b.dataset.ml};
+  $('fNo').onclick=close;
+  if(id)$('fDel').onclick=()=>{snap();S.extras=S.extras.filter(e=>e!==x);close();persist();toast('已刪除',true)};
+  $('fOk').onclick=()=>{const type=segVal('type'),feed=['formula','ebm'].includes(type),v=feed?Math.max(0,Math.round(+ml.value||0)):undefined;
+    const t=setHM(x.t,$('fT').value||hm(x.t));
+    if(id){snap();x.type=type;x.ml=v;x.t=t;close();persist();toast('已更新',true)}else{close();addEx(type,v,t)}};
+  open();
+}
+
+/* ---------- render ---------- */
+function renderLive(){
+  const ss=sessions(),r=running(),m=currentMeal(ss),now=Date.now(),last=ss[ss.length-1];
+  // since last meal start
+  const since=$('since');
+  if(r){since.className='';since.innerHTML='正在餵，這一段 <b class="num">'+clock(now-r.s)+'</b>'}
+  else if(last){const next=last.s+(S.interval||4)*36e5,rem=next-now;
+    if(rem>18e5){since.className='';since.innerHTML='下一餐約 <b class="num">'+hm(next)+'</b>・還有 <b class="num">'+dur(rem)+'</b>'}
+    else if(rem>0){since.className='soon';since.innerHTML='快到了・下一餐 <b class="num">'+hm(next)+'</b>・還有 <b class="num">'+dur(rem)+'</b>'}
+    else{since.className='late';since.innerHTML='該餵囉・原訂 <b class="num">'+hm(next)+'</b>・已超過 <b class="num">'+dur(-rem)+'</b>'}
+    if(rem<=0&&rem>-6e5)chimeOnce(last.s)}
+  else{since.className='';since.textContent='還沒有紀錄，準備好就按一邊開始'}
+  // state + timer
+  const tm=$('timer');
+  if(r){$('state').textContent=(SIDE[r.side])+'邊吸奶中・這一餐第 '+m.bouts.length+' 段';tm.textContent=clock(now-r.s);tm.className='num'}
+  else if(m){$('state').textContent='寶寶休息中，這一餐還沒結束';tm.textContent=clock(now-m.e);tm.className='num rest'}
+  else{$('state').textContent='準備好就按一邊開始';tm.textContent='00:00';tm.className='num rest'}
+  ['L','R'].forEach(k=>{const on=r&&r.side===k;$('b'+k).classList.toggle('on',!!on);$('s'+k).textContent=on?'暫停':r?'換這邊':(m?'繼續':'開始')});
+  $('endMeal').hidden=!m;
+  // hint
+  let h='';
+  if(!r&&last){const ref=m||last;const lb=ref.bouts[ref.bouts.length-1];
+    const sug=ref.L===ref.R?(lb.side==='L'?'R':'L'):(ref.L<ref.R?'L':'R');
+    h=m?'上一段吸'+SIDE[lb.side]+'邊，可以換<b>'+SIDE[sug]+'邊</b>試試':'上一餐'+SIDE[sug]+'邊吸得比較少，這次可以先從<b>'+SIDE[sug]+'邊</b>開始'}
+  else if(r)h='同一邊再按一次是暫停，按另一邊就直接換邊';
+  else h='按左邊或右邊開始計時，中途暫停也沒關係';
+  $('hint').innerHTML=h;
+  // meal card
+  $('meal').hidden=!m;
+  if(m){const span=Math.max(bEnd(m.bouts[m.bouts.length-1]),now)-m.s||1;
+    $('mealRange').textContent=hm(m.s)+' 開始';
+    $('tl').innerHTML=m.bouts.map(b=>`<i class="${b.side}" style="left:${(b.s-m.s)/span*100}%;width:${(bEnd(b)-b.s)/span*100}%"></i>`).join('');
+    $('boutChips').innerHTML=m.bouts.map((b,i)=>`<span class="chip ${b.side} num">${i+1}・${SIDE[b.side]} ${clock(bEnd(b)-b.s)}</span>`).join('');
+    $('mealSum').innerHTML=`<div><b class="num">${dur(m.total)}</b><small>累計吸奶</small></div><div><b class="num">${dur(m.L)}</b><small>左邊</small></div><div><b class="num">${dur(m.R)}</b><small>右邊</small></div>`}
+}
+function renderDay(){
+  const today=dayKey(Date.now());
+  const [y,mo,d]=view.split('-').map(Number);
+  $('dayLabel').textContent=view===today?'今天':view===dayKey(Date.now()-864e5)?'昨天':mo+'月'+d+'日';
+  $('next').disabled=view>=today;
+  const ms=sessions().filter(m=>dayKey(m.s)===view), xs=S.extras.filter(x=>dayKey(x.t)===view);
+  const tot=ms.reduce((a,m)=>a+m.total,0), f=t=>xs.filter(x=>x.type===t);
+  const ml=t=>f(t).reduce((a,x)=>a+(x.ml||0),0);
+  $('stats').innerHTML=[[ms.length+' 餐','親餵'],[dur(tot),'親餵總時間'],[ml('formula')+ml('ebm')+' cc','補餵'],
+    [f('wet').length+' 片','濕尿布'],[f('poo').length+' 片','便便'],[ml('formula')+'／'+ml('ebm'),'配方／母乳 cc']]
+    .map(([b,s])=>`<div><b class="num">${esc(b)}</b><small>${s}</small></div>`).join('');
+  const row=(k,id,cls,inner)=>`<div class="sw"><button class="del" data-del="${k}:${id}" tabindex="-1">刪除</button><div class="ex ${cls}" role="button" tabindex="0" data-${k}="${id}">${inner}</div></div>`;
+  const items=[...ms.map(m=>({t:m.s,m})),...xs.map(x=>({t:x.t,x}))].sort((a,b)=>b.t-a.t);
+  $('log').innerHTML=items.length?items.map(it=>{
+    if(it.m){const m=it.m;return `<li><div class="lh"><span class="num">${hm(m.s)} 起・${m.bouts.length} 段・${dur(m.total)}</span><span class="num">左 ${dur(m.L)}／右 ${dur(m.R)}</span></div>
+      <div class="bts">${m.bouts.map(b=>row('b',b.id,b.side,`<span class="num">${hm(b.s)}–${b.e?hm(b.e):'進行中'}</span><span class="num">${SIDE[b.side]}邊 ${dur(bEnd(b)-b.s)}</span>`)).join('')}</div>
+      <button class="mini" data-m="${m.bouts[0].id}">刪除這一餐</button></li>`}
+    const x=it.x,cls=x.type==='wet'?'wet':x.type==='poo'?'poo':'feed';
+    return `<li>${row('x',x.id,cls,`<span>${EX[x.type]}${x.ml!=null&&cls==='feed'?' <span class="num">'+esc(x.ml)+' cc</span>':''}</span><span class="num">${hm(x.t)}</span>`)}</li>`;
+  }).join('')+'<li class="swhint">每一筆往左滑，可以直接刪除；點一下可以修改</li>':'<li class="empty">這天還沒有紀錄</li>';
+}
+/* swipe to reveal delete */
+let swOpen=null,drag=null,justDragged=false;
+const OPEN=-84;
+function closeSw(){if(swOpen){swOpen.style.width='';swOpen.parentNode.classList.remove('open');swOpen.previousElementSibling.style.opacity='';swOpen=null}}
+const LOG=$('log');
+LOG.addEventListener('pointerdown',e=>{const f=e.target.closest('.ex');if(!f||e.button>0)return;
+  const base=f===swOpen?OPEN:0;if(swOpen&&f!==swOpen)closeSw();
+  drag={f,x:e.clientX,y:e.clientY,base,dx:0,on:false}});
+LOG.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(!drag.on){if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)){drag.on=true;drag.f.classList.add('drag');try{drag.f.setPointerCapture(e.pointerId)}catch(_){}}else if(Math.abs(dy)>10){drag=null;return}else return}
+  drag.dx=dx;const v=Math.max(-100,Math.min(0,drag.base+dx));drag.f.style.width=`calc(100% - ${-v}px)`;drag.f.previousElementSibling.style.opacity=Math.min(1,-v/(-OPEN))});
+function endDrag(){if(!drag)return;const d=drag;drag=null;if(!d.on)return;justDragged=true;setTimeout(()=>justDragged=false,50);
+  d.f.classList.remove('drag');const v=d.base+d.dx;
+  const del=d.f.previousElementSibling;del.style.opacity='';
+  if(v<=OPEN/2){d.f.style.width=`calc(100% - ${-OPEN}px)`;d.f.parentNode.classList.add('open');swOpen=d.f}else{d.f.style.width='';d.f.parentNode.classList.remove('open');if(swOpen===d.f)swOpen=null}}
+LOG.addEventListener('pointerup',endDrag);LOG.addEventListener('pointercancel',endDrag);
+function delOne(k,id){snap();
+  if(k==='b'){S.bouts=S.bouts.filter(b=>b.id!==id);if(!running())keepAwake(false)}else S.extras=S.extras.filter(x=>x.id!==id);
+  swOpen=null;persist();toast('已刪除這一筆',true)}
+LOG.onclick=e=>{if(justDragged)return;
+  const d=e.target.closest('[data-del]');if(d){const [k,id]=d.dataset.del.split(':');delOne(k,id);return}
+  const f=e.target.closest('.ex');if(f&&swOpen){const was=swOpen===f;closeSw();if(was)return}
+  const b=e.target.closest('[data-b]'),x=e.target.closest('[data-x]'),m=e.target.closest('[data-m]');if(m)delMeal(m.dataset.m);else if(b)openBout(b.dataset.b);else if(x)openEx(x.dataset.x)};
+LOG.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('ex'))e.target.click()});
+document.addEventListener('pointerdown',e=>{if(swOpen&&!e.target.closest('.sw'))closeSw()});
+
+/* ---------- bulk delete (with backup) ---------- */
+const TRASH='feedlog-trash';
+function backup(label){const t={at:Date.now(),label,state:JSON.stringify(S)};try{localStorage.setItem(TRASH,JSON.stringify(t))}catch(e){}snap();renderRestore()}
+function renderRestore(){let t=null;try{t=JSON.parse(localStorage.getItem(TRASH)||'null')}catch(e){}
+  const b=$('restore');b.hidden=!t;if(t)b.textContent='救回「'+t.label+'」（'+hm(t.at)+' 刪的）'}
+$('restore').onclick=()=>{let t=null;try{t=JSON.parse(localStorage.getItem(TRASH)||'null')}catch(e){}if(!t)return;
+  confirmSheet('救回刪掉的紀錄？','會回到「'+t.label+'」之前的樣子。之後新增的紀錄會被這份覆蓋。','救回來',false,()=>{const u=S.u;S=JSON.parse(t.state);S.u=u;try{localStorage.removeItem(TRASH)}catch(e){}persist();renderRestore();toast('已救回')})};
+function confirmSheet(title,body,ok,needCheck,fn){
+  sheet.innerHTML=`<h3>${title}</h3><p>${body}</p>${needCheck?'<label class="chk"><input type="checkbox" id="cChk">我確定，要全部刪掉</label>':''}
+  <div class="acts"><span class="sp"></span><button class="btn" id="cNo">取消</button><button class="btn danger" id="cOk"${needCheck?' disabled':''}>${ok}</button></div>`;
+  onSeg=null;$('cNo').onclick=close;
+  if(needCheck)$('cChk').onchange=e=>$('cOk').disabled=!e.target.checked;
+  $('cOk').onclick=()=>{close();fn()};open();
+}
+function stopIfGone(){if(!running())keepAwake(false)}
+function delMeal(firstId){
+  const m=sessions().find(x=>x.bouts[0].id===firstId);if(!m)return;
+  confirmSheet('刪除這一餐？',hm(m.s)+' 開始，共 '+m.bouts.length+' 段、'+dur(m.total)+'。','刪除',false,()=>{
+    const ids=new Set(m.bouts.map(b=>b.id));backup('刪除 '+hm(m.s)+' 這一餐');
+    S.bouts=S.bouts.filter(b=>!ids.has(b.id));stopIfGone();persist();toast('已刪除這一餐',true)});
+}
+$('delDay').onclick=()=>{
+  const ms=sessions().filter(m=>dayKey(m.s)===view),xs=S.extras.filter(x=>dayKey(x.t)===view),lab=$('dayLabel').textContent;
+  if(!ms.length&&!xs.length){toast('這天沒有紀錄');return}
+  confirmSheet('刪除'+lab+'全部紀錄？','共 '+ms.length+' 餐親餵、'+xs.length+' 筆補餵或尿布。','全部刪除',false,()=>{
+    const ids=new Set(ms.flatMap(m=>m.bouts.map(b=>b.id)));backup('刪除'+lab+'全部');
+    S.bouts=S.bouts.filter(b=>!ids.has(b.id));S.extras=S.extras.filter(x=>dayKey(x.t)!==view);stopIfGone();persist();toast('已刪除'+lab+'的紀錄',true)});
+};
+$('delAll').onclick=()=>{
+  const n=S.bouts.length+S.extras.length;if(!n){toast('目前沒有任何紀錄');return}
+  confirmSheet('清空全部紀錄？','所有日子的 '+n+' 筆紀錄都會刪掉，適合測試完要重新開始時用。刪了之後，還可以用下方的「救回」按鈕還原最近一次。','清空',true,()=>{
+    backup('清空全部');S.bouts=[];S.extras=[];S.forceNew=false;keepAwake(false);persist();toast('已清空，可以重新開始',true)});
+};
+renderRestore();
+
+/* ---------- backup export / import ---------- */
+$('expB').onclick=async()=>{
+  const n=new Date(),name='feeditime-backup-'+n.getFullYear()+pad(n.getMonth()+1)+pad(n.getDate())+'-'+pad(n.getHours())+pad(n.getMinutes())+'.json';
+  const data=JSON.stringify({app:'feeditime',exported:n.getTime(),bouts:S.bouts,extras:S.extras,gap:S.gap,interval:S.interval});
+  if(WEB){const url=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);toast('已下載備份檔 '+name);return}
+  const b=$('copyBox');b.hidden=false;b.value=data;
+  try{await navigator.clipboard.writeText(data);toast('備份內容已複製，貼到備忘錄或傳給自己保存')}catch(e){b.select();toast('請長按上方文字全選複製保存')}
+};
+$('impB').onclick=()=>{
+  sheet.innerHTML=`<h3>匯入備份</h3><p>選擇備份檔，或把備份內容貼在下面。匯入會和現有紀錄合併，重複的不會多算。</p>
+  <input type="file" id="iFile" accept=".json,application/json,text/plain">
+  <textarea id="iText" placeholder="或貼上備份內容" style="min-height:110px;font-size:14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);padding:10px;width:100%"></textarea>
+  <div class="acts"><span class="sp"></span><button class="btn" id="cNo">取消</button><button class="btn pri" id="iOk">匯入</button></div>`;
+  onSeg=null;$('cNo').onclick=close;
+  $('iFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('iText').value=r.result};r.readAsText(f)};
+  $('iOk').onclick=()=>{let d;try{d=JSON.parse($('iText').value)}catch(e){toast('讀不懂這份內容，請確認是完整的備份');return}
+    if(!d||!Array.isArray(d.bouts)||!Array.isArray(d.extras)){toast('這不是喝奶小本本的備份');return}
+    const okB=b=>b&&typeof b.id==='string'&&typeof b.s==='number'&&(b.side==='L'||b.side==='R'),okX=x=>x&&typeof x.id==='string'&&typeof x.t==='number'&&EX[x.type];
+    const hb=new Set(S.bouts.map(b=>b.id)),hx=new Set(S.extras.map(x=>x.id));
+    const nb=d.bouts.filter(b=>okB(b)&&!hb.has(b.id)).map(b=>({id:b.id,s:b.s,e:typeof b.e==='number'?b.e:b.s,side:b.side,...(b.ns?{ns:true}:{})}));
+    const nx=d.extras.filter(x=>okX(x)&&!hx.has(x.id)).map(x=>({id:x.id,t:x.t,type:x.type,...(typeof x.ml==='number'?{ml:x.ml}:{})}));
+    close();if(!nb.length&&!nx.length){toast('沒有新的紀錄需要匯入');return}
+    backup('匯入備份');S.bouts.push(...nb);S.extras.push(...nx);persist();toast('已匯入 '+(nb.length+nx.length)+' 筆紀錄',true)};
+  open();
+};
+function renderAll(){$('gap').value=String(S.gap);$('intv').value=String(S.interval||4);$('snd').checked=S.sound!==false;renderLive();renderDay()}
+
+/* ---------- copy ---------- */
+$('copy').onclick=async()=>{
+  const ms=sessions().filter(m=>dayKey(m.s)===view),xs=S.extras.filter(x=>dayKey(x.t)===view).sort((a,b)=>a.t-b.t);
+  const [y,mo,d]=view.split('-');
+  let t=`${+mo}/${+d} 餵奶紀錄\n親餵 ${ms.length} 餐，共 ${dur(ms.reduce((a,m)=>a+m.total,0))}\n`;
+  ms.forEach(m=>t+=`・${hm(m.s)} 起 ${m.bouts.length} 段 ${dur(m.total)}（左 ${dur(m.L)}／右 ${dur(m.R)}）\n`);
+  const fx=xs.filter(x=>x.ml!=null&&(x.type==='formula'||x.type==='ebm'));
+  if(fx.length)t+='補餵：\n'+fx.map(x=>`・${hm(x.t)} ${EX[x.type]} ${x.ml} cc`).join('\n')+'\n';
+  t+=`尿布：濕 ${xs.filter(x=>x.type==='wet').length}、便 ${xs.filter(x=>x.type==='poo').length}`;
+  try{await navigator.clipboard.writeText(t);toast('已複製，可以貼給醫護人員或家人')}
+  catch(e){const b=$('copyBox');b.hidden=false;b.value=t;b.select();toast('請長按上方文字自行複製')}
+};
+
+renderAll();
+setInterval(renderLive,1000);
+setInterval(()=>{if(!dlg.open&&!swOpen&&!drag)renderDay()},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderAll();if(running())keepAwake(true)}});
+}
+{
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let seen=false;try{seen=localStorage.getItem('feedlog-a2hs')==='1'}catch(e){}
+const box=document.getElementById('a2hs');
+if(!standalone&&!seen)box.hidden=false;
+document.getElementById('a2hsX').onclick=()=>{box.hidden=true;try{localStorage.setItem('feedlog-a2hs','1')}catch(e){}};
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+}
+</script>
+</body>
+</html>
