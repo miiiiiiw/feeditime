@@ -72,7 +72,16 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
   </svg>
   <div><h1>喝奶小本本</h1></div>
   <button id="mode" aria-label="切換白天／夜間配色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" id="mIcon"></svg><span id="mText">夜間</span></button>
-</div><div class="sinceRow"><p id="since">還沒有紀錄，準備好就按一邊開始</p></div></header>
+</div><style>
+#inapp{max-width:560px;margin:12px auto 0;padding:14px;background:var(--honeyT);border-color:var(--honey);font-size:15px}
+#inapp p{margin:0}
+#inapp p b{display:block;font-weight:400;font-size:16px;color:var(--ink);margin-bottom:2px}
+#inapp .go{display:flex;align-items:center;justify-content:center;margin-top:10px;min-height:44px;border-radius:16px 13px 15px 14px;background:var(--honey);color:var(--onc);text-decoration:none;font-size:16px}
+#inapp small{display:block;margin-top:8px;color:var(--soft);font-size:13px;text-align:center}
+</style>
+<div id="inapp" class="hd" hidden><p><b>目前是在 LINE 裡打開的</b>LINE 的視窗可能會清掉紀錄，請改用手機的瀏覽器開啟，再加入主畫面。</p>
+<a class="go" id="openExt" href="#">用瀏覽器開啟</a><small>沒反應的話：按右上角「⋯」→「用預設瀏覽器開啟」</small></div>
+<div class="sinceRow"><p id="since">還沒有紀錄，準備好就按一邊開始</p></div></header>
 
 <style>
 .ctl{margin-top:-14px;padding:18px 16px 20px;text-align:center}
@@ -595,10 +604,12 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderAll
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 let seen=false;try{seen=localStorage.getItem('feedlog-a2hs')==='1'}catch(e){}
 const box=document.getElementById('a2hs'),go=document.getElementById('a2hsGo'),ios=document.getElementById('a2hsIos');
+const inLine=/ Line[/]/i.test(navigator.userAgent);
+if(inLine){document.getElementById('inapp').hidden=false;const u=new URL(location.href);u.searchParams.set('openExternalBrowser','1');document.getElementById('openExt').href=u.toString()}
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let deferred=null;
-if(!standalone&&!seen){box.hidden=false;if(isIOS)ios.hidden=false}
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!standalone&&!seen){box.hidden=false;go.hidden=false;ios.hidden=true}});
+if(!standalone&&!seen&&!inLine){box.hidden=false;if(isIOS)ios.hidden=false}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!standalone&&!seen&&!inLine){box.hidden=false;go.hidden=false;ios.hidden=true}});
 go.onclick=async()=>{if(!deferred)return;deferred.prompt();try{const r=await deferred.userChoice;if(r.outcome==='accepted')box.hidden=true}catch(e){}deferred=null;go.hidden=true};
 addEventListener('appinstalled',()=>{box.hidden=true});
 document.getElementById('a2hsX').onclick=()=>{box.hidden=true;try{localStorage.setItem('feedlog-a2hs','1')}catch(e){}};
