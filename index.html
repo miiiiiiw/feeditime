@@ -126,6 +126,10 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .chip{border:1.5px solid var(--line);border-radius:14px 16px 13px 15px;padding:4px 11px;font-size:15px;background:var(--paper)}
 .chip.L{background:var(--roseT)}.chip.R{background:var(--honeyT)}
+.chip.try{border-style:dashed;color:var(--soft);background:transparent}
+.tl i.try{opacity:.4}
+.trynote{margin:10px 0 0;color:var(--soft);font-size:13px;text-align:center}
+.ex.try{background:transparent;border-style:dashed;color:var(--soft)}
 .sum3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px;text-align:center}
 .sum3 div{background:var(--bg);border-radius:14px;padding:8px 4px}
 .sum3 b{display:block;font-weight:400;font-size:22px}
@@ -154,6 +158,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
   <div class="tl" id="tl"></div>
   <div class="chips" id="boutChips"></div>
   <div class="sum3" id="mealSum"></div>
+  <p class="trynote" id="mealTry" hidden></p>
 </section>
 
 <style>
@@ -236,6 +241,8 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
   <h2>設定</h2>
   <div class="srow"><div><b>每餐間隔</b><small>從開始餵算起</small></div>
     <select id="intv"><option value="2">2 小時</option><option value="2.5">2.5 小時</option><option value="3">3 小時</option><option value="3.5">3.5 小時</option><option value="4">4 小時</option></select></div>
+  <div class="srow"><div><b>試含乳</b><small>短於這個時間的段落</small></div>
+    <select id="tryLen"><option value="30">30 秒</option><option value="60">1 分鐘</option><option value="120">2 分鐘</option></select></div>
   <div class="srow"><div><b>算新的一餐</b><small>休息超過這個時間</small></div>
     <select id="gap"><option value="15">15 分鐘</option><option value="20">20 分鐘</option><option value="30">30 分鐘</option><option value="45">45 分鐘</option><option value="60">60 分鐘</option></select></div>
   <div class="srow"><div><b>提示音</b><small>頁面開著時才會響</small></div>
@@ -292,7 +299,7 @@ document.getElementById('mode').onclick=()=>setMode(root.dataset.mode==='dark'?'
 {
 const WEB=true;
 const KEY='feedlog-v1', $=id=>document.getElementById(id);
-let S={v:1,u:0,bouts:[],extras:[],gap:30,interval:4,sound:true,forceNew:false};
+let S={v:1,u:0,bouts:[],extras:[],gap:30,interval:4,sound:true,tryS:60,forceNew:false};
 try{const j=localStorage.getItem(KEY);if(j)S=Object.assign(S,JSON.parse(j))}catch(e){}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const pad=n=>String(n).padStart(2,'0');
@@ -307,11 +314,15 @@ const running=()=>S.bouts.find(b=>!b.e);
 const bEnd=b=>b.e||Date.now();
 let view=dayKey(Date.now()), wake=null;
 
+const isTry=b=>!!b.e&&(b.e-b.s)<(S.tryS||60)*1000;
+const eff=m=>m.bouts.filter(b=>!isTry(b));
 function sessions(){
   const out=[];let cur=null,last=0;
   [...S.bouts].sort((a,b)=>a.s-b.s).forEach(b=>{
-    if(!cur||b.ns||b.s-last>S.gap*60000){cur={s:b.s,bouts:[],L:0,R:0,total:0};out.push(cur);last=0}
-    const d=bEnd(b)-b.s;cur.bouts.push(b);cur[b.side]+=d;cur.total+=d;last=Math.max(last,bEnd(b));cur.e=last;
+    if(!cur||b.ns||b.s-last>S.gap*60000){cur={s:b.s,bouts:[],L:0,R:0,total:0,tries:0,n:0};out.push(cur);last=0}
+    const d=bEnd(b)-b.s;cur.bouts.push(b);
+    if(isTry(b))cur.tries++;else{cur[b.side]+=d;cur.total+=d;cur.n++}
+    last=Math.max(last,bEnd(b));cur.e=last;
   });
   return out;
 }
@@ -333,7 +344,7 @@ async function push(){
   writing=false; if(again){again=false;push()}
 }
 const unwrap=s=>{if(!s)return null;if(typeof s.data==='function')return s.exists===false?null:s.data();if(s.data&&typeof s.data==='object')return s.data;return s};
-function adopt(r){if(r&&Array.isArray(r.bouts)&&(r.u||0)>(S.u||0)){S=Object.assign({v:1,u:0,bouts:[],extras:[],gap:30,interval:4,sound:true,forceNew:false},r);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}renderAll();return true}return false}
+function adopt(r){if(r&&Array.isArray(r.bouts)&&(r.u||0)>(S.u||0)){S=Object.assign({v:1,u:0,bouts:[],extras:[],gap:30,interval:4,sound:true,tryS:60,forceNew:false},r);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}renderAll();return true}return false}
 if(WEB)setSync('存在這支手機裡・記得定期匯出備份');
 else (async()=>{
   const fail=setTimeout(()=>{if(!ref)setSync('只存在這支手機的瀏覽器')},10000);
@@ -374,6 +385,7 @@ function addEx(type,ml,t){snap();S.extras.push({id:uid(),t:t||Date.now(),type,ml
 $('qWet').onclick=()=>addEx('wet');$('qPoo').onclick=()=>addEx('poo');
 $('qFeed').onclick=()=>openEx(null);
 $('gap').onchange=e=>{S.gap=+e.target.value;persist()};
+$('tryLen').onchange=e=>{S.tryS=+e.target.value;persist()};
 $('intv').onchange=e=>{S.interval=+e.target.value;persist()};
 $('snd').onchange=e=>{S.sound=e.target.checked;unlockAudio();persist()};
 let tryTimer=0;
@@ -452,14 +464,14 @@ function renderLive(){
   else{since.className='';since.textContent='還沒有紀錄，準備好就按一邊開始'}
   // state + timer
   const tm=$('timer');
-  if(r){$('state').textContent=(SIDE[r.side])+'邊吸奶中・這一餐第 '+m.bouts.length+' 段';tm.textContent=clock(now-r.s);tm.className='num'}
+  if(r){$('state').textContent=(SIDE[r.side])+'邊吸奶中・這一餐第 '+m.n+' 段';tm.textContent=clock(now-r.s);tm.className='num'}
   else if(m){$('state').textContent='寶寶休息中，這一餐還沒結束';tm.textContent=clock(now-m.e);tm.className='num rest'}
   else{$('state').textContent='準備好就按一邊開始';tm.textContent='00:00';tm.className='num rest'}
   ['L','R'].forEach(k=>{const on=r&&r.side===k;$('b'+k).classList.toggle('on',!!on);$('s'+k).textContent=on?'暫停':r?'換這邊':(m?'繼續':'開始')});
   $('endMeal').hidden=!m;
   // hint
   let h='';
-  if(!r&&last){const ref=m||last;const lb=ref.bouts[ref.bouts.length-1];
+  if(!r&&last){const ref=m||last;const ev=eff(ref),lb=ev[ev.length-1]||ref.bouts[ref.bouts.length-1];
     const sug=ref.L===ref.R?(lb.side==='L'?'R':'L'):(ref.L<ref.R?'L':'R');
     h=m?'上一段吸'+SIDE[lb.side]+'邊，可以換<b>'+SIDE[sug]+'邊</b>試試':'上一餐'+SIDE[sug]+'邊吸得比較少，這次可以先從<b>'+SIDE[sug]+'邊</b>開始'}
   else if(r)h='同一邊再按一次是暫停，按另一邊就直接換邊';
@@ -469,9 +481,10 @@ function renderLive(){
   $('meal').hidden=!m;
   if(m){const span=Math.max(bEnd(m.bouts[m.bouts.length-1]),now)-m.s||1;
     $('mealRange').textContent=hm(m.s)+' 開始';
-    $('tl').innerHTML=m.bouts.map(b=>`<i class="${b.side}" style="left:${(b.s-m.s)/span*100}%;width:${(bEnd(b)-b.s)/span*100}%"></i>`).join('');
-    $('boutChips').innerHTML=m.bouts.map((b,i)=>`<span class="chip ${b.side} num">${i+1}・${SIDE[b.side]} ${clock(bEnd(b)-b.s)}</span>`).join('');
-    $('mealSum').innerHTML=`<div><b class="num">${dur(m.total)}</b><small>累計吸奶</small></div><div><b class="num">${dur(m.L)}</b><small>左邊</small></div><div><b class="num">${dur(m.R)}</b><small>右邊</small></div>`}
+    $('tl').innerHTML=m.bouts.map(b=>`<i class="${b.side}${isTry(b)?' try':''}" style="left:${(b.s-m.s)/span*100}%;width:${(bEnd(b)-b.s)/span*100}%"></i>`).join('');
+    let k=0;$('boutChips').innerHTML=m.bouts.map(b=>isTry(b)?`<span class="chip try num">試含乳・${SIDE[b.side]} ${clock(bEnd(b)-b.s)}</span>`:`<span class="chip ${b.side} num">${++k}・${SIDE[b.side]} ${clock(bEnd(b)-b.s)}</span>`).join('');
+    $('mealTry').hidden=!m.tries;$('mealTry').textContent='另有試含乳 '+m.tries+' 次，不算進吸奶時間';
+    $('mealSum').innerHTML=`<div><b class="num">${dur(m.total)}</b><small>有效吸奶 ${m.n} 段</small></div><div><b class="num">${dur(m.L)}</b><small>左邊</small></div><div><b class="num">${dur(m.R)}</b><small>右邊</small></div>`}
 }
 function renderDay(){
   const today=dayKey(Date.now());
@@ -487,8 +500,8 @@ function renderDay(){
   const row=(k,id,cls,inner)=>`<div class="sw"><button class="del" data-del="${k}:${id}" tabindex="-1">刪除</button><div class="ex ${cls}" role="button" tabindex="0" data-${k}="${id}">${inner}</div></div>`;
   const items=[...ms.map(m=>({t:m.s,m})),...xs.map(x=>({t:x.t,x}))].sort((a,b)=>b.t-a.t);
   $('log').innerHTML=items.length?items.map(it=>{
-    if(it.m){const m=it.m;return `<li><div class="lh"><span class="num">${hm(m.s)} 起・${m.bouts.length} 段・${dur(m.total)}</span><span class="num">左 ${dur(m.L)}／右 ${dur(m.R)}</span></div>
-      <div class="bts">${m.bouts.map(b=>row('b',b.id,b.side,`<span class="num">${hm(b.s)}–${b.e?hm(b.e):'進行中'}</span><span class="num">${SIDE[b.side]}邊 ${dur(bEnd(b)-b.s)}</span>`)).join('')}</div>
+    if(it.m){const m=it.m;return `<li><div class="lh"><span class="num">${hm(m.s)} 起・${m.n} 段・${dur(m.total)}${m.tries?'・試含乳 '+m.tries+' 次':''}</span><span class="num">左 ${dur(m.L)}／右 ${dur(m.R)}</span></div>
+      <div class="bts">${m.bouts.map(b=>row('b',b.id,isTry(b)?'try':b.side,`<span class="num">${hm(b.s)}–${b.e?hm(b.e):'進行中'}</span><span class="num">${isTry(b)?'試含乳・'+SIDE[b.side]+' '+clock(b.e-b.s):SIDE[b.side]+'邊 '+dur(bEnd(b)-b.s)}</span>`)).join('')}</div>
       <button class="mini" data-m="${m.bouts[0].id}">刪除這一餐</button></li>`}
     const x=it.x,cls=x.type==='wet'?'wet':x.type==='poo'?'poo':'feed';
     return `<li>${row('x',x.id,cls,`<span>${EX[x.type]}${x.ml!=null&&cls==='feed'?' <span class="num">'+esc(x.ml)+' cc</span>':''}</span><span class="num">${hm(x.t)}</span>`)}</li>`;
@@ -580,14 +593,14 @@ $('impB').onclick=()=>{
     backup('匯入備份');S.bouts.push(...nb);S.extras.push(...nx);persist();toast('已匯入 '+(nb.length+nx.length)+' 筆紀錄',true)};
   open();
 };
-function renderAll(){$('gap').value=String(S.gap);$('intv').value=String(S.interval||4);$('snd').checked=S.sound!==false;renderLive();renderDay()}
+function renderAll(){$('gap').value=String(S.gap);$('tryLen').value=String(S.tryS||60);$('intv').value=String(S.interval||4);$('snd').checked=S.sound!==false;renderLive();renderDay()}
 
 /* ---------- copy ---------- */
 $('copy').onclick=async()=>{
   const ms=sessions().filter(m=>dayKey(m.s)===view),xs=S.extras.filter(x=>dayKey(x.t)===view).sort((a,b)=>a.t-b.t);
   const [y,mo,d]=view.split('-');
   let t=`${+mo}/${+d} 餵奶紀錄\n親餵 ${ms.length} 餐，共 ${dur(ms.reduce((a,m)=>a+m.total,0))}\n`;
-  ms.forEach(m=>t+=`・${hm(m.s)} 起 ${m.bouts.length} 段 ${dur(m.total)}（左 ${dur(m.L)}／右 ${dur(m.R)}）\n`);
+  ms.forEach(m=>t+=`・${hm(m.s)} 起 ${m.n} 段 ${dur(m.total)}（左 ${dur(m.L)}／右 ${dur(m.R)}）${m.tries?'，試含乳 '+m.tries+' 次':''}\n`);
   const fx=xs.filter(x=>x.ml!=null&&(x.type==='formula'||x.type==='ebm'));
   if(fx.length)t+='補餵：\n'+fx.map(x=>`・${hm(x.t)} ${EX[x.type]} ${x.ml} cc`).join('\n')+'\n';
   t+=`尿布：濕 ${xs.filter(x=>x.type==='wet').length}、便 ${xs.filter(x=>x.type==='poo').length}`;
