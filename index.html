@@ -255,6 +255,46 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
   <div class="dels" id="dayDels"><button class="mini" id="delDay">刪除這天全部紀錄</button></div>
 </section>
 
+<style>
+.tips{margin-top:16px;padding:0;overflow:hidden}
+.tips summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 16px;min-height:64px}
+.tips summary::-webkit-details-marker{display:none}
+.tips summary img{width:52px;height:52px;border-radius:14px 16px 13px 15px;object-fit:cover;flex:none;border:1.5px solid var(--line)}
+.tips summary b{display:block;font-weight:400;font-size:17px}
+.tips summary small{display:block;color:var(--soft);font-size:13px}
+.tips summary .chev{margin-inline-start:auto;flex:none;width:20px;height:20px;color:var(--soft);transition:transform .2s}
+.tips[open] summary .chev{transform:rotate(180deg)}
+.tips[open] summary img{display:none}
+.tbody{padding:0 16px 18px}
+.tbody .hero{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:20px 24px 18px 22px/22px 18px 24px 20px;border:2px solid var(--line);margin-bottom:14px}
+.tbody h3{font-size:16px;font-weight:400;margin:16px 0 6px;color:var(--ink)}
+.tbody p{margin:0 0 8px;font-size:15px;line-height:1.75}
+.tbody ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.tbody li{display:grid;grid-template-columns:4.7em minmax(0,1fr);gap:10px;align-items:baseline;font-size:15px;line-height:1.65;background:var(--bg);border-radius:14px 12px 15px 13px;padding:10px 12px}
+.tbody li b{font-weight:400;white-space:nowrap;color:var(--warn)}
+.tbody .soft{background:var(--blush);border-radius:16px 14px 17px 15px;padding:12px 14px;margin-top:6px}
+.tbody .credit{margin-top:12px;color:var(--soft);font-size:13px;text-align:center}
+</style>
+<details class="tips hd" id="tips">
+  <summary><img src="img/bottle-night.jpg" alt="" aria-hidden="true"><div><b>想讓家人幫忙瓶餵也沒關係</b><small>混合餵養小叮嚀・點開看看</small></div><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+  <div class="tbody">
+    <img class="hero" src="img/bottle-night.jpg" alt="夜裡爸爸抱著寶寶用奶瓶餵奶，媽媽在一旁安穩睡著" loading="lazy">
+    <p>大多數寶寶都能同時喝母乳和奶瓶，很多家庭也靠這樣讓媽媽好好睡一覺。妳休息夠了，才有力氣陪寶寶。</p>
+    <p>有些寶寶喝慣奶瓶後，吸乳房時會比較不耐煩，這叫「乳頭偏好」。不是每個寶寶都會這樣，照下面做就能降低機會。</p>
+    <h3>加奶瓶的小訣竅</h3>
+    <ul>
+      <li><b>先等等</b><span>出生滿 3～4 週、含乳順了、體重有長，再開始用奶瓶。</span></li>
+      <li><b>慢速奶嘴</b><span>用新生兒的慢流量奶嘴，讓寶寶也要出點力。</span></li>
+      <li><b>餵慢一點</b><span>寶寶坐直一點、奶瓶放平一點，吸幾口就休息一下，跟親餵的節奏差不多（節律餵食）。</span></li>
+      <li><b>換人來餵</b><span>瓶餵交給爸爸或家人，媽媽專心親餵。</span></li>
+      <li><b>一天一兩餐</b><span>例如夜裡一餐交給家人，媽媽可以連續睡一段。</span></li>
+    </ul>
+    <h3>記得幫身體保住奶量</h3>
+    <p>寶寶少吸一次，身體就少收到一次「要做奶」的訊號。家人瓶餵的那段時間，媽媽記得擠一次奶，不管瓶子裡是配方奶還是母乳都一樣。</p>
+    <div class="soft"><p style="margin:0">妳不用為了「全親餵」把自己累垮。如果寶寶開始拒絕吸乳房、含不太上去，或擔心奶量不夠，可以找國際認證泌乳顧問（IBCLC），或醫院的母乳哺育諮詢門診看看。</p></div>
+  </div>
+</details>
+
 <section class="set hd">
   <h2>設定</h2>
   <div class="srow"><div><b>每餐間隔</b><small>從開始餵算起</small></div>
