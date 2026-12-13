@@ -26,10 +26,10 @@
 --bg:#fffaf7;--paper:#ffffff;--blush:#ffeae4;
 --ink:#7d504c;--soft:#c8948d;--line:#f6d2c8;
 --rose:#ffc4c4;--roseT:#ffeeee;--honey:#ffdc9c;--honeyT:#fff5de;
---sage:#cfeac2;--sageT:#f0f9eb;--warn:#e57f86;--onc:#6e403d;--rest:#f3f0ee;--restLine:#d9d2ce;--restInk:#9d938f}
+--sage:#cfeac2;--sageT:#f0f9eb;--warn:#e57f86;--onc:#6e403d;--rest:#f3f0ee;--nite:#f6eef3;--restLine:#d9d2ce;--restInk:#9d938f}
 :root[data-theme]{color-scheme:light}
 :root[data-mode=dark]{color-scheme:dark;--bg:#2b2023;--paper:#36292c;--blush:#443133;--ink:#f7e4df;--soft:#d6aaa3;--line:#6e4c4a;
---rose:#e9a2a6;--roseT:#583b3f;--honey:#e9c489;--honeyT:#5a4235;--sage:#a8cc9b;--sageT:#3b4537;--warn:#f39ca2;--onc:#3a2427;--rest:#3a3536;--restLine:#5e5658;--restInk:#b3a9a8}
+--rose:#e9a2a6;--roseT:#583b3f;--honey:#e9c489;--honeyT:#5a4235;--sage:#a8cc9b;--sageT:#3b4537;--warn:#f39ca2;--onc:#3a2427;--rest:#3a3536;--nite:#2f2629;--restLine:#5e5658;--restInk:#b3a9a8}
 *{box-sizing:border-box;min-width:0}
 html,body{overscroll-behavior-y:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Huninn,"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
@@ -248,11 +248,48 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .btn.pri{background:var(--rose);color:var(--onc);border-color:var(--rose)}
 #copyBox{width:100%;min-height:150px;font-size:14px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);padding:10px}
 </style>
+<style>
+.vtab{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--blush);border-radius:16px 14px 17px 15px;padding:4px;margin-bottom:12px}
+.vtab button{min-height:40px;border:0;border-radius:12px 11px 13px 12px;background:transparent;color:var(--soft);font-size:15px}
+.vtab button.on{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgba(150,90,80,.15)}
+.tr h3{font-size:16px;font-weight:400;margin:18px 0 4px}
+.tr h3:first-child{margin-top:4px}
+.tr .sub{margin:0 0 10px;color:var(--soft);font-size:13px}
+.tr .fact{margin:10px 0 0;font-size:14px;color:var(--ink);background:var(--bg);border-radius:12px 14px 11px 13px;padding:8px 12px}
+.wk{background:var(--blush);border-radius:16px 14px 17px 15px;padding:12px 14px;font-size:15px;line-height:1.7}
+.bc{display:grid;gap:6px}
+.bc .hrs,.bc .r{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:8px;align-items:center}
+.bc .hrs div{position:relative;height:16px;font-size:11px;color:var(--soft)}
+.bc .hrs span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.bc .hrs span:first-child{transform:none}.bc .hrs span:last-child{transform:translateX(-100%)}
+.bc .d{font-size:13px;color:var(--soft);white-space:nowrap}
+.bc .t{position:relative;height:20px;border-radius:6px 7px 6px 7px;background:linear-gradient(90deg,var(--nite) 0 25%,var(--bg) 25% 91.67%,var(--nite) 91.67%);overflow:hidden}
+.bc .t i{position:absolute;top:3px;bottom:3px;min-width:2px;border-radius:3px}
+.bc .t i.L{background:var(--rose)}.bc .t i.R{background:var(--honey)}.bc .t i.try{opacity:.4}
+.bc .t b{position:absolute;top:0;bottom:0;width:2px;background:var(--warn);opacity:.7}
+.lg{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font-size:12px;color:var(--soft)}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:4px;vertical-align:-1px}
+.bars{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;align-items:end;height:120px;padding-top:18px}
+.bars div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--soft)}
+.bars em{font-style:normal;font-size:12px;color:var(--ink);margin-bottom:2px}
+.bars span{width:70%;max-width:28px;border-radius:7px 8px 3px 3px;background:var(--rose);min-height:3px}
+.bars span.zero{background:var(--sage)}
+.bars small{margin-top:4px;white-space:nowrap}
+.ms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ms div{border:1.5px solid var(--line);border-radius:14px 16px 13px 15px;padding:10px;background:var(--honeyT);font-size:14px;line-height:1.4}
+.ms div small{display:block;color:var(--soft);font-size:12px;margin-top:2px}
+.ms div.next{background:transparent;border-style:dashed;color:var(--soft)}
+.stamp{display:inline-block;width:18px;height:18px;vertical-align:-3px;margin-inline-end:4px}
+</style>
 <section class="today hd">
+  <div class="vtab" role="tablist"><button class="on" id="vToday" role="tab" aria-selected="true">今天</button><button id="vTrend" role="tab" aria-selected="false">趨勢</button></div>
+  <div id="trend" class="tr" hidden></div>
+  <div id="dayView">
   <div class="daynav"><button id="prev" aria-label="前一天">‹</button><strong id="dayLabel">今天</strong><button id="next" aria-label="後一天">›</button></div>
   <div class="stats" id="stats"></div>
   <ul class="log" id="log"></ul>
   <div class="dels" id="dayDels"><button class="mini" id="delDay">刪除這天全部紀錄</button></div>
+  </div>
 </section>
 
 <style>
@@ -657,7 +694,77 @@ $('impB').onclick=()=>{
 let fitQ=0;function fitLater(){if(!fitQ)fitQ=requestAnimationFrame(()=>{fitQ=0;fitNums()})}
 function fitNums(){document.querySelectorAll('.stats b,.sum3 b').forEach(e=>{e.style.fontSize='';let f=parseFloat(getComputedStyle(e).fontSize);while(e.scrollWidth>e.clientWidth+1&&f>12){f-=1;e.style.fontSize=f+'px'}})}
 addEventListener('resize',()=>fitNums());
-function renderAll(){$('gap').value=String(S.gap);$('tryLen').value=String(S.tryS||60);$('intv').value=String(S.interval||4);$('snd').checked=S.sound!==false;renderLive();renderDay()}
+/* ---------- trends (read-only: never writes S) ---------- */
+let tab='today';
+function setTab(t){tab=t;$('vToday').classList.toggle('on',t==='today');$('vTrend').classList.toggle('on',t==='trend');
+  $('vToday').setAttribute('aria-selected',t==='today');$('vTrend').setAttribute('aria-selected',t==='trend');
+  $('dayView').hidden=t!=='today';$('trend').hidden=t!=='trend';if(t==='trend')renderTrend()}
+$('vToday').onclick=()=>setTab('today');$('vTrend').onclick=()=>setTab('trend');
+const dayStart=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).getTime()};
+const md=k=>{const [y,m,d]=k.split('-').map(Number);return m+'/'+d};
+function lastDays(n){const out=[],t=new Date();for(let i=n-1;i>=0;i--)out.push(dayKey(new Date(t.getFullYear(),t.getMonth(),t.getDate()-i)));return out}
+function milestones(ss){
+  const L=[],add=(id,t,at)=>{if(at)L.push({id,t,at})};
+  const bs=[...S.bouts].filter(b=>b.e).sort((a,b)=>a.s-b.s);
+  add('first','第一筆紀錄',bs[0]&&bs[0].s);
+  const days=[];bs.forEach(b=>{const k=dayKey(b.s);if(days[days.length-1]?.k!==k)days.push({k,t:b.s})});
+  [[3,'記錄滿 3 天'],[7,'記錄滿 7 天'],[14,'記錄滿 14 天'],[30,'記錄滿 30 天']].forEach(([n,t])=>add('d'+n,t,days[n-1]&&days[n-1].t));
+  const done=ss.filter((m,i)=>i<ss.length-1||Date.now()-m.e>S.gap*6e4);
+  [[3,'第一次連續 3 餐一次就含上'],[10,'連續 10 餐一次就含上']].forEach(([n,t])=>{let c=0,at=0;for(const m of done){if(m.n>0&&!m.tries){c++;if(c>=n&&!at)at=m.s}else c=0}add('z'+n,t,at)});
+  [[3,'兩餐間隔第一次超過 3 小時'],[4,'兩餐間隔第一次超過 4 小時']].forEach(([h,t])=>{let at=0;for(let i=1;i<ss.length;i++)if(ss[i].s-ss[i-1].s>=h*36e5){at=ss[i].s;break}add('g'+h,t,at)});
+  let tot=0;const hrs=[[10,'累計親餵 10 小時'],[50,'累計親餵 50 小時'],[100,'累計親餵 100 小時']],hit={};
+  for(const m of ss){tot+=m.total;hrs.forEach(([h])=>{if(!hit[h]&&tot>=h*36e5)hit[h]=m.s})}
+  hrs.forEach(([h,t])=>add('h'+h,t,hit[h]));
+  const nexts=[['d3','記錄滿 3 天'],['d7','記錄滿 7 天'],['z3','連續 3 餐一次就含上'],['g3','兩餐間隔超過 3 小時'],['h10','累計親餵 10 小時'],['d14','記錄滿 14 天'],['g4','兩餐間隔超過 4 小時'],['z10','連續 10 餐一次就含上'],['h50','累計親餵 50 小時'],['d30','記錄滿 30 天'],['h100','累計親餵 100 小時']];
+  const got=new Set(L.map(x=>x.id)),next=nexts.find(([id])=>!got.has(id));
+  return {list:L.sort((a,b)=>b.at-a.at),next:next&&next[1]};
+}
+function checkNewMilestones(){try{
+  const ms=milestones(sessions()).list,K='feedlog-ms-seen';let seen=null;
+  try{seen=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}
+  const ids=ms.map(m=>m.id);
+  if(!Array.isArray(seen)){try{localStorage.setItem(K,JSON.stringify(ids))}catch(e){}return}
+  const fresh=ms.filter(m=>!seen.includes(m.id));
+  if(fresh.length){try{localStorage.setItem(K,JSON.stringify(ids))}catch(e){}toast('小奶滴幫你們蓋了一個章：'+fresh[0].t)}
+}catch(e){}}
+function renderTrend(){const el=$('trend');try{
+  const ss=sessions(),days=lastDays(7),nDays=new Set(S.bouts.filter(b=>b.e).map(b=>dayKey(b.s))).size;
+  if(nDays<3){el.innerHTML='<div class="empty">再記錄 '+(3-nDays)+' 天，就會看到你們的變化<br><span style="font-size:13px">目前已記錄 '+nDays+' 天</span></div>'+msHTML(ss);return}
+  const byDay=k=>ss.filter(m=>dayKey(m.s)===k);
+  // weekly summary
+  const wk=ss.filter(m=>m.s>=dayStart(days[0])),wkTot=wk.reduce((a,m)=>a+m.total,0),wkN=wk.filter(m=>m.n>0).length;
+  let gapMax=0;for(let i=1;i<ss.length;i++)if(ss[i].s>=dayStart(days[0]))gapMax=Math.max(gapMax,ss[i].s-ss[i-1].s);
+  let h=`<h3>最近 7 天</h3><div class="wk">一共餵了 <b class="num" style="font-weight:400">${wk.length}</b> 餐，平均每餐吸 <span class="num">${wkN?dur(wkTot/wkN):'—'}</span>${gapMax?'，兩餐最長間隔 <span class="num">'+dur(gapMax)+'</span>':''}。辛苦了。</div>`;
+  // barcode
+  const rows=days.map(k=>{const st=dayStart(k),en=st+864e5;
+    const blocks=S.bouts.filter(b=>b.s<en&&bEnd(b)>st).map(b=>{const a=Math.max(b.s,st),z=Math.min(bEnd(b),en);
+      return `<i class="${b.side}${isTry(b)?' try':''}" style="left:${(a-st)/864e5*100}%;width:${(z-a)/864e5*100}%"></i>`}).join('');
+    const now=Date.now(),mk=now>=st&&now<en?`<b style="left:${(now-st)/864e5*100}%"></b>`:'';
+    return `<div class="r"><span class="d num">${k===days[6]?'今天':md(k)}</span><div class="t">${blocks}${mk}</div></div>`}).join('');
+  h+=`<h3>餵奶時刻表</h3><p class="sub">每一條是一天，色塊是吸奶的時段。看看作息是不是慢慢有了節奏。</p>
+  <div class="bc"><div class="hrs"><i></i><div><span style="left:0">0</span><span style="left:25%">6</span><span style="left:50%">12</span><span style="left:75%">18</span><span style="left:100%">24 時</span></div></div>${rows}</div>
+  <div class="lg"><span><i style="background:var(--rose)"></i>左邊</span><span><i style="background:var(--honey)"></i>右邊</span><span><i style="background:var(--nite);border:1px solid var(--line)"></i>夜裡 22～6 時</span></div>`;
+  const recent=ss.filter(m=>m.s>=dayStart(days[4])),prev=ss.filter(m=>m.s>=dayStart(days[1])&&m.s<dayStart(days[4]));
+  const mg=a=>{let g=0;for(let i=1;i<a.length;i++)g=Math.max(g,a[i].s-a[i-1].s);return g};
+  if(prev.length>1&&recent.length>1)h+=`<p class="fact">最近 3 天最長間隔 <span class="num">${dur(mg(recent))}</span>，前 3 天是 <span class="num">${dur(mg(prev))}</span>。</p>`;
+  // latch
+  const per=days.map(k=>{const ms=byDay(k).filter(m=>m.n>0||m.tries);return ms.length?ms.reduce((a,m)=>a+m.tries,0)/ms.length:null});
+  const mx=Math.max(1,...per.filter(v=>v!=null));
+  h+=`<h3>含乳越來越順</h3><p class="sub">每天平均每餐要試幾次才含上（試含乳次數）。</p><div class="bars">${per.map((v,i)=>`<div>${v==null?'<em>—</em>':`<em class="num">${Math.round(v*10)/10}</em><span class="${v===0?'zero':''}" style="height:${Math.max(3,v/mx*80)}%"></span>`}<small>${i===6?'今天':md(days[i])}</small></div>`).join('')}</div>`;
+  const avg=a=>{const v=a.filter(x=>x!=null);return v.length?v.reduce((p,c)=>p+c,0)/v.length:null},r3=avg(per.slice(4)),p3=avg(per.slice(1,4));
+  let msg='';if(r3!=null&&p3!=null){
+    if(r3===0&&p3===0)msg='最近幾乎都一次就含上，你們好有默契。';
+    else if(r3<=p3*0.7)msg='這幾天試含乳變少了，你們越來越有默契。';
+    else if(r3>=p3*1.3+0.3)msg='這幾天比較常要多試幾次，寶寶也在練習，慢慢來就好。';
+    else msg='含乳的狀況保持得很穩定。'}
+  if(msg)h+=`<p class="fact">${msg}</p>`;
+  el.innerHTML=h+msHTML(ss);
+}catch(e){el.innerHTML='<div class="empty">趨勢暫時算不出來，紀錄本身不受影響。</div>'}}
+function msHTML(ss){const {list,next}=milestones(ss);
+  const st='<svg class="stamp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.6 2.6L16 9.5"/></svg>';
+  return `<h3>小里程碑</h3><p class="sub">小奶滴幫你們蓋的章。</p><div class="ms">${list.map(m=>`<div>${st}${m.t}<small class="num">${md(dayKey(m.at))}</small></div>`).join('')}${next?`<div class="next">下一個：${next}</div>`:''}</div>`}
+
+function renderAll(){if(tab==='trend')renderTrend();checkNewMilestones();$('gap').value=String(S.gap);$('tryLen').value=String(S.tryS||60);$('intv').value=String(S.interval||4);$('snd').checked=S.sound!==false;renderLive();renderDay()}
 
 /* ---------- copy ---------- */
 $('copy').onclick=async()=>{
