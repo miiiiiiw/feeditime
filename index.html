@@ -279,6 +279,19 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .ms div{border:1.5px solid var(--line);border-radius:14px 16px 13px 15px;padding:10px;background:var(--honeyT);font-size:14px;line-height:1.4}
 .ms div small{display:block;color:var(--soft);font-size:12px;margin-top:2px}
 .ms div.next{background:transparent;border-style:dashed;color:var(--soft)}
+.rm{display:grid;gap:8px}
+.rr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"d d d" "s v e";column-gap:8px;align-items:center;background:var(--bg);border-radius:12px 14px 11px 13px;padding:8px 10px}
+.rr .d{grid-area:d;font-size:12px;color:var(--soft)}
+.rr .sq{grid-area:s;display:flex;align-items:center;gap:3px;min-height:16px}
+.rr .sq u{flex:none;width:9px;height:9px;border-radius:50%;border:1.5px solid var(--warn);opacity:.7}
+.rr .sq i{height:12px;border-radius:4px 5px 4px 5px;flex:none;min-width:4px}
+.rr .sq i.L{background:var(--rose)}.rr .sq i.R{background:var(--honey)}
+.rr .v{grid-area:v;font-size:14px;white-space:nowrap}
+.rr em{grid-area:e;font-style:normal;font-size:12px;white-space:nowrap;color:var(--warn);border:1px solid currentColor;border-radius:9px;padding:0 6px}
+.rr em.ok{color:var(--sage);filter:brightness(.8)}
+.bars span.lr{background:linear-gradient(180deg,var(--rose) 0 var(--l),var(--honey) var(--l))}
+.more{margin-top:18px;border-top:1.5px dashed var(--line);padding-top:10px}
+.more summary{cursor:pointer;color:var(--soft);font-size:14px;min-height:40px;display:flex;align-items:center}
 .stamp{display:inline-block;width:18px;height:18px;vertical-align:-3px;margin-inline-end:4px}
 </style>
 <section class="today hd">
@@ -708,14 +721,20 @@ function milestones(ss){
   const bs=[...S.bouts].filter(b=>b.e).sort((a,b)=>a.s-b.s);
   add('first','第一筆紀錄',bs[0]&&bs[0].s);
   const days=[];bs.forEach(b=>{const k=dayKey(b.s);if(days[days.length-1]?.k!==k)days.push({k,t:b.s})});
-  [[3,'記錄滿 3 天'],[7,'記錄滿 7 天'],[14,'記錄滿 14 天'],[30,'記錄滿 30 天']].forEach(([n,t])=>add('d'+n,t,days[n-1]&&days[n-1].t));
-  const done=ss.filter((m,i)=>i<ss.length-1||Date.now()-m.e>S.gap*6e4);
-  [[3,'第一次連續 3 餐一次就含上'],[10,'連續 10 餐一次就含上']].forEach(([n,t])=>{let c=0,at=0;for(const m of done){if(m.n>0&&!m.tries){c++;if(c>=n&&!at)at=m.s}else c=0}add('z'+n,t,at)});
-  [[3,'兩餐間隔第一次超過 3 小時'],[4,'兩餐間隔第一次超過 4 小時']].forEach(([h,t])=>{let at=0;for(let i=1;i<ss.length;i++)if(ss[i].s-ss[i-1].s>=h*36e5){at=ss[i].s;break}add('g'+h,t,at)});
+  [[7,'記錄滿 7 天'],[30,'記錄滿 30 天']].forEach(([n,t])=>add('d'+n,t,days[n-1]&&days[n-1].t));
+  const done=ss.filter((m,i)=>m.n>0&&(i<ss.length-1||Date.now()-m.e>S.gap*6e4));
+  add('z1','第一次一次就含上',(done.find(m=>!m.tries)||{}).s);
+  [[3,'連續 3 餐一次就含上'],[10,'連續 10 餐一次就含上'],[20,'連續 20 餐一次就含上']].forEach(([n,t])=>{let c=0,at=0;for(const m of done){if(!m.tries){c++;if(c>=n&&!at)at=m.s}else c=0}add('z'+n,t,at)});
+  const perDay={};done.forEach(m=>{const k=dayKey(m.s);(perDay[k]=perDay[k]||[]).push(m)});
+  const today=dayKey(Date.now());
+  const perfect=Object.keys(perDay).sort().find(k=>k!==today&&perDay[k].length>=4&&perDay[k].every(m=>!m.tries));
+  add('pd','一整天都一次就含上',perfect&&perDay[perfect][perDay[perfect].length-1].s);
+  const bal=Object.keys(perDay).sort().find(k=>{const l=perDay[k].reduce((a,m)=>a+m.L,0),r=perDay[k].reduce((a,m)=>a+m.R,0);return l>0&&r>0&&l+r>=36e5&&Math.abs(l-r)/(l+r)<=.1});
+  add('bal','左右很平衡的一天',bal&&perDay[bal][0].s);
   let tot=0;const hrs=[[10,'累計親餵 10 小時'],[50,'累計親餵 50 小時'],[100,'累計親餵 100 小時']],hit={};
   for(const m of ss){tot+=m.total;hrs.forEach(([h])=>{if(!hit[h]&&tot>=h*36e5)hit[h]=m.s})}
   hrs.forEach(([h,t])=>add('h'+h,t,hit[h]));
-  const nexts=[['d3','記錄滿 3 天'],['d7','記錄滿 7 天'],['z3','連續 3 餐一次就含上'],['g3','兩餐間隔超過 3 小時'],['h10','累計親餵 10 小時'],['d14','記錄滿 14 天'],['g4','兩餐間隔超過 4 小時'],['z10','連續 10 餐一次就含上'],['h50','累計親餵 50 小時'],['d30','記錄滿 30 天'],['h100','累計親餵 100 小時']];
+  const nexts=[['z1','第一次一次就含上'],['z3','連續 3 餐一次就含上'],['d7','記錄滿 7 天'],['bal','左右很平衡的一天'],['h10','累計親餵 10 小時'],['z10','連續 10 餐一次就含上'],['pd','一整天都一次就含上'],['z20','連續 20 餐一次就含上'],['d30','記錄滿 30 天'],['h50','累計親餵 50 小時'],['h100','累計親餵 100 小時']];
   const got=new Set(L.map(x=>x.id)),next=nexts.find(([id])=>!got.has(id));
   return {list:L.sort((a,b)=>b.at-a.at),next:next&&next[1]};
 }
@@ -729,37 +748,44 @@ function checkNewMilestones(){try{
 }catch(e){}}
 function renderTrend(){const el=$('trend');try{
   const ss=sessions(),days=lastDays(7),nDays=new Set(S.bouts.filter(b=>b.e).map(b=>dayKey(b.s))).size;
-  if(nDays<3){el.innerHTML='<div class="empty">再記錄 '+(3-nDays)+' 天，就會看到你們的變化<br><span style="font-size:13px">目前已記錄 '+nDays+' 天</span></div>'+msHTML(ss);return}
-  const byDay=k=>ss.filter(m=>dayKey(m.s)===k);
-  // weekly summary
-  const wk=ss.filter(m=>m.s>=dayStart(days[0])),wkTot=wk.reduce((a,m)=>a+m.total,0),wkN=wk.filter(m=>m.n>0).length;
-  let gapMax=0;for(let i=1;i<ss.length;i++)if(ss[i].s>=dayStart(days[0]))gapMax=Math.max(gapMax,ss[i].s-ss[i-1].s);
-  let h=`<h3>最近 7 天</h3><div class="wk">一共餵了 <b class="num" style="font-weight:400">${wk.length}</b> 餐，平均每餐吸 <span class="num">${wkN?dur(wkTot/wkN):'—'}</span>${gapMax?'，兩餐最長間隔 <span class="num">'+dur(gapMax)+'</span>':''}。辛苦了。</div>`;
-  // barcode
-  const rows=days.map(k=>{const st=dayStart(k),en=st+864e5;
-    const blocks=S.bouts.filter(b=>b.s<en&&bEnd(b)>st).map(b=>{const a=Math.max(b.s,st),z=Math.min(bEnd(b),en);
-      return `<i class="${b.side}${isTry(b)?' try':''}" style="left:${(a-st)/864e5*100}%;width:${(z-a)/864e5*100}%"></i>`}).join('');
-    const now=Date.now(),mk=now>=st&&now<en?`<b style="left:${(now-st)/864e5*100}%"></b>`:'';
-    return `<div class="r"><span class="d num">${k===days[6]?'今天':md(k)}</span><div class="t">${blocks}${mk}</div></div>`}).join('');
-  h+=`<h3>餵奶時刻表</h3><p class="sub">每一條是一天，色塊是吸奶的時段。看看作息是不是慢慢有了節奏。</p>
-  <div class="bc"><div class="hrs"><i></i><div><span style="left:0">0</span><span style="left:25%">6</span><span style="left:50%">12</span><span style="left:75%">18</span><span style="left:100%">24 時</span></div></div>${rows}</div>
-  <div class="lg"><span><i style="background:var(--rose)"></i>左邊</span><span><i style="background:var(--honey)"></i>右邊</span><span><i style="background:var(--nite);border:1px solid var(--line)"></i>夜裡 22～6 時</span></div>`;
-  const recent=ss.filter(m=>m.s>=dayStart(days[4])),prev=ss.filter(m=>m.s>=dayStart(days[1])&&m.s<dayStart(days[4]));
-  const mg=a=>{let g=0;for(let i=1;i<a.length;i++)g=Math.max(g,a[i].s-a[i-1].s);return g};
-  if(prev.length>1&&recent.length>1)h+=`<p class="fact">最近 3 天最長間隔 <span class="num">${dur(mg(recent))}</span>，前 3 天是 <span class="num">${dur(mg(prev))}</span>。</p>`;
-  // latch
-  const per=days.map(k=>{const ms=byDay(k).filter(m=>m.n>0||m.tries);return ms.length?ms.reduce((a,m)=>a+m.tries,0)/ms.length:null});
-  const mx=Math.max(1,...per.filter(v=>v!=null));
-  h+=`<h3>含乳越來越順</h3><p class="sub">每天平均每餐要試幾次才含上（試含乳次數）。</p><div class="bars">${per.map((v,i)=>`<div>${v==null?'<em>—</em>':`<em class="num">${Math.round(v*10)/10}</em><span class="${v===0?'zero':''}" style="height:${Math.max(3,v/mx*80)}%"></span>`}<small>${i===6?'今天':md(days[i])}</small></div>`).join('')}</div>`;
-  const avg=a=>{const v=a.filter(x=>x!=null);return v.length?v.reduce((p,c)=>p+c,0)/v.length:null},r3=avg(per.slice(4)),p3=avg(per.slice(1,4));
+  const meals=ss.filter(m=>m.n>0||m.tries);
+  if(nDays<3&&meals.length<6){el.innerHTML='<div class="empty">再記錄幾餐，就會看到你們的變化<br><span style="font-size:13px">目前記錄了 '+meals.length+' 餐</span></div>'+recentHTML(meals)+msHTML(ss);return}
+  const st0=dayStart(days[0]),wk=meals.filter(m=>m.s>=st0),wkE=wk.filter(m=>m.n>0);
+  const one=wk.filter(m=>m.n>0&&!m.tries).length,wkTot=wkE.reduce((a,m)=>a+m.total,0),wl=wkE.reduce((a,m)=>a+m.L,0),wr=wkE.reduce((a,m)=>a+m.R,0);
+  let h=`<h3>最近 7 天</h3><div class="wk">餵了 <span class="num">${wk.length}</span> 餐，其中 <span class="num">${one}</span> 餐一次就含上。平均每餐有效吸奶 <span class="num">${wkE.length?dur(wkTot/wkE.length):'—'}</span>${wl+wr?'，左右各占 <span class="num">'+Math.round(wl/(wl+wr)*100)+'%／'+Math.round(wr/(wl+wr)*100)+'%</span>':''}。辛苦了。</div>`;
+  h+=recentHTML(meals);
+  // latch per day
+  const byDay=k=>meals.filter(m=>dayKey(m.s)===k);
+  const per=days.map(k=>{const ms=byDay(k);return ms.length?{v:ms.reduce((a,m)=>a+m.tries,0)/ms.length,one:ms.filter(m=>m.n>0&&!m.tries).length,n:ms.length}:null});
+  const mx=Math.max(1,...per.filter(Boolean).map(p=>p.v));
+  h+=`<h3>含乳越來越順</h3><p class="sub">每天平均每餐要試幾次才含上；下方是當天一次就含上的餐數。</p><div class="bars">${per.map((p,i)=>`<div>${!p?'<em>—</em>':`<em class="num">${Math.round(p.v*10)/10}</em><span class="${p.v===0?'zero':''}" style="height:${Math.max(3,p.v/mx*70)}%"></span>`}<small>${i===6?'今天':md(days[i])}</small><small class="num" style="margin-top:0">${p?p.one+'/'+p.n:''}</small></div>`).join('')}</div>`;
+  const avg=a=>{const v=a.filter(Boolean).map(p=>p.v);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null},r3=avg(per.slice(4)),p3=avg(per.slice(1,4));
   let msg='';if(r3!=null&&p3!=null){
     if(r3===0&&p3===0)msg='最近幾乎都一次就含上，你們好有默契。';
     else if(r3<=p3*0.7)msg='這幾天試含乳變少了，你們越來越有默契。';
     else if(r3>=p3*1.3+0.3)msg='這幾天比較常要多試幾次，寶寶也在練習，慢慢來就好。';
     else msg='含乳的狀況保持得很穩定。'}
   if(msg)h+=`<p class="fact">${msg}</p>`;
-  el.innerHTML=h+msHTML(ss);
+  // effective minutes per meal + L/R per day
+  const em=days.map(k=>{const ms=byDay(k).filter(m=>m.n>0);if(!ms.length)return null;const l=ms.reduce((a,m)=>a+m.L,0),r=ms.reduce((a,m)=>a+m.R,0);return {avg:(l+r)/ms.length,l,r}});
+  const mx2=Math.max(1,...em.filter(Boolean).map(e=>e.avg));
+  h+=`<h3>每餐吸多久</h3><p class="sub">每天平均每餐的有效吸奶時間，粉色是左邊、黃色是右邊。</p><div class="bars">${em.map((e,i)=>`<div>${!e?'<em>—</em>':`<em class="num">${mins(e.avg)}</em><span class="lr" style="height:${Math.max(3,e.avg/mx2*70)}%;--l:${Math.round(e.l/(e.l+e.r)*100)}%"></span>`}<small>${i===6?'今天':md(days[i])}</small></div>`).join('')}</div><p class="sub" style="margin-top:4px;text-align:end">單位：分鐘</p>`;
+  h+=msHTML(ss);
+  // rhythm: collapsed, secondary
+  const rows=days.map(k=>{const st=dayStart(k),en=st+864e5;
+    const blocks=S.bouts.filter(b=>b.s<en&&bEnd(b)>st).map(b=>{const a=Math.max(b.s,st),z=Math.min(bEnd(b),en);return `<i class="${b.side}${isTry(b)?' try':''}" style="left:${(a-st)/864e5*100}%;width:${(z-a)/864e5*100}%"></i>`}).join('');
+    const now=Date.now(),mk=now>=st&&now<en?`<b style="left:${(now-st)/864e5*100}%"></b>`:'';
+    return `<div class="r"><span class="d num">${k===days[6]?'今天':md(k)}</span><div class="t">${blocks}${mk}</div></div>`}).join('');
+  h+=`<details class="more"><summary>作息分布（點開看）</summary><div class="bc" style="margin-top:10px"><div class="hrs"><i></i><div><span style="left:0">0</span><span style="left:25%">6</span><span style="left:50%">12</span><span style="left:75%">18</span><span style="left:100%">24 時</span></div></div>${rows}</div></details>`;
+  el.innerHTML=h;
 }catch(e){el.innerHTML='<div class="empty">趨勢暫時算不出來，紀錄本身不受影響。</div>'}}
+function recentHTML(meals){
+  const list=meals.slice(-6).reverse();if(!list.length)return '';
+  const mx=Math.max(...list.map(m=>m.total),6e5);
+  return `<h3>最近幾餐的樣子</h3><p class="sub">小圓圈是試含乳，色條是有效吸奶（越長吸越久）。</p><div class="rm">${list.map(m=>{
+    const segs=m.bouts.map(b=>isTry(b)?'<u></u>':`<i class="${b.side}" style="width:${Math.max(3,(bEnd(b)-b.s)/mx*100)}%"></i>`).join('');
+    const tag=m.n>0&&!m.tries?'<em class="ok">一次含上</em>':m.tries?`<em>試 ${m.tries} 次</em>`:'';
+    return `<div class="rr"><span class="d num">${dayKey(m.s)===dayKey(Date.now())?'':md(dayKey(m.s))+' '}${hm(m.s)}</span><div class="sq">${segs}</div><span class="v num">${m.n?mins(m.total)+' 分':'—'}</span>${tag}</div>`}).join('')}</div>`}
 function msHTML(ss){const {list,next}=milestones(ss);
   const st='<svg class="stamp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.6 2.6L16 9.5"/></svg>';
   return `<h3>小里程碑</h3><p class="sub">小奶滴幫你們蓋的章。</p><div class="ms">${list.map(m=>`<div>${st}${m.t}<small class="num">${md(dayKey(m.at))}</small></div>`).join('')}${next?`<div class="next">下一個：${next}</div>`:''}</div>`}
